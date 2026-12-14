@@ -10,26 +10,24 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Middleware;
 
+use Closure;
 use Illuminate\Http\Request;
 
 class LaravelEntrustRole extends LaravelEntrustMiddleware
 {
     /**
-     * Handle incoming request.
+     * Handle an incoming request.
      *
-     * @param  Request  $request
-     * @param  string|array  $roles
-     * @param  string  ...$options
-     * @return mixed
+     * Usage: role:admin|editor[,guard]
+     *
+     * @param  string|array<int, string>  $roles
      */
-    public function handle($request, \Closure $next, $roles, ...$options)
+    public function handle(Request $request, Closure $next, string|array $roles, string ...$options): mixed
     {
-        if (! is_array($roles)) {
-            $roles = explode(self::DELIMITER, $roles);
-        }
-
         if (! $this->authorization('roles', $roles, $options)) {
             return $this->unauthorized();
         }

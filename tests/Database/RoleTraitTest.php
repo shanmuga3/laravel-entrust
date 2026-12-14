@@ -131,4 +131,28 @@ class RoleTraitTest extends DatabaseTestCase
         $this->assertSame(0, DB::table('permission_role')->count());
         $this->assertFalse($user->hasRole('admin'));
     }
+
+    public function test_renaming_a_role_is_seen_by_its_users(): void
+    {
+        $user = $this->makeUser();
+        $user->attachRole($this->role);
+        $this->assertTrue($user->hasRole('admin'));
+
+        $this->role->update(['name' => 'administrator']);
+
+        $this->assertFalse($user->hasRole('admin'));
+        $this->assertTrue($user->hasRole('administrator'));
+    }
+
+    public function test_renaming_a_permission_is_seen_by_its_roles(): void
+    {
+        $permission = Permission::create(['name' => 'edit-post']);
+        $this->role->attachPermission($permission);
+        $this->assertTrue($this->role->hasPermission('edit-post'));
+
+        $permission->update(['name' => 'update-post']);
+
+        $this->assertFalse($this->role->hasPermission('edit-post'));
+        $this->assertTrue($this->role->hasPermission('update-post'));
+    }
 }

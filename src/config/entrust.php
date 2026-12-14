@@ -45,6 +45,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Laravel Entrust User Key Type
+    |--------------------------------------------------------------------------
+    |
+    | The type of the users table's primary key, used by the generated migration
+    | for the user column of the role_user table.
+    | Available: bigint|uuid|ulid
+    |
+    */
+    'user_key_type' => 'bigint',
+
+    /*
+    |--------------------------------------------------------------------------
     | Laravel Entrust Models
     |--------------------------------------------------------------------------
     |
@@ -105,14 +117,29 @@ return [
     | Laravel Entrust Cache
     |--------------------------------------------------------------------------
     |
-    | A user's roles and a role's permissions are cached when the cache store
-    | supports tags (for example Redis or Memcached). Other stores always
-    | query the database. The expiration time is in seconds.
+    | A user's roles and a role's permissions are cached in the default cache
+    | store. Any store works. Changes made through the package clear only the
+    | affected entries. The expiration time is in seconds.
     |
     */
     'cache' => [
         'enabled' => env('ENTRUST_ENABLE_CACHE', true),
         'expiration_time' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Laravel Entrust Gate
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, Laravel's Gate grants any ability that matches one of the
+    | user's permission names. $user->can('edit-post'), @can('edit-post'),
+    | $this->authorize('edit-post') and the can: middleware then work with
+    | Entrust permissions. Policies still decide for users without it.
+    |
+    */
+    'gate' => [
+        'register' => true,
     ],
 
     /*

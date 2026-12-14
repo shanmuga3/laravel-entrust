@@ -10,11 +10,12 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Str;
 
 class MakeMigrationCommand extends Command
 {
@@ -34,18 +35,21 @@ class MakeMigrationCommand extends Command
 
     /**
      * Suffix of the migration name.
-     *
-     * @var string
      */
-    protected $migrationSuffix = 'entrust_setup_tables';
+    protected string $migrationSuffix = 'entrust_setup_tables';
 
     /**
      * Execute the console command.
-     *
-     * @return void
      */
-    public function handle()
+    public function handle(): int
     {
+        $keyType = Config::get('entrust.user_key_type', 'bigint');
+        if (! in_array($keyType, ['bigint', 'uuid', 'ulid'], true)) {
+            $this->error("The entrust.user_key_type setting must be bigint, uuid or ulid, not \"{$keyType}\".");
+
+            return self::FAILURE;
+        }
+
         $this->info('Laravel Entrust Migration Creation.');
         $this->comment($this->generateMigrationMessage());
 
@@ -58,32 +62,32 @@ class MakeMigrationCommand extends Command
         }
 
         if (! $this->confirm('Proceed with the migration creation?', $defaultAnswer)) {
-            return;
+            return self::SUCCESS;
         }
 
         if ($this->createMigration()) {
             $this->info('Migration created successfully.');
-        } else {
-            $this->error(
-                "Couldn't create migration.\n".
-                'Check the write permissions within the database/migrations directory.'
-            );
+
+            return self::SUCCESS;
         }
+
+        $this->error(
+            "Couldn't create migration.\n".
+            'Check the write permissions within the database/migrations directory.'
+        );
+
+        return self::FAILURE;
     }
 
     /**
      * Create the migration.
-     *
-     * @return bool
      */
-    protected function createMigration()
+    protected function createMigration(): bool
     {
         $migrationPath = $this->getMigrationPath();
-        $migrationSuffix = $this->getMigrationSuffix();
-        $entrustClassName = Str::camel($migrationSuffix);
         $output = $this->laravel['view']
             ->make('laravel-entrust::migration')
-            ->with(['entrust' => Config::get('entrust'), 'class' => ucfirst($entrustClassName)])
+            ->with(['entrust' => Config::get('entrust')])
             ->render();
 
         if (! file_exists($migrationPath) && $fs = fopen($migrationPath, 'x')) {
@@ -100,10 +104,8 @@ class MakeMigrationCommand extends Command
      * Generate the message to display when running the
      * console command showing what tables are going
      * to be created.
-     *
-     * @return string
      */
-    protected function generateMigrationMessage()
+    protected function generateMigrationMessage(): string
     {
         $tables = collect(Config::get('entrust.tables'));
 
@@ -115,9 +117,9 @@ class MakeMigrationCommand extends Command
      * Build a warning regarding possible duplication
      * due to already existing migrations.
      *
-     * @return string
+     * @param  array<int, string>  $existingMigrations
      */
-    protected function getExistingMigrationsWarning(array $existingMigrations)
+    protected function getExistingMigrationsWarning(array $existingMigrations): string
     {
         if (count($existingMigrations) > 1) {
             $base = "Laravel Entrust migrations already exist.\nFollowing files were found: ";
@@ -134,11 +136,11 @@ class MakeMigrationCommand extends Command
      * Check if there is another migration
      * with the same suffix.
      *
-     * @return array
+     * @return array<int, string>
      */
-    protected function alreadyExistingMigrations()
+    protected function alreadyExistingMigrations(): array
     {
-        $matchingFiles = glob($this->getMigrationPath('*'));
+        $matchingFiles = glob($this->getMigrationPath('*')) ?: [];
 
         return array_map(function ($path) {
             return basename($path);
@@ -150,11 +152,8 @@ class MakeMigrationCommand extends Command
      *
      * The date parameter is optional for ability
      * to provide a custom value or a wildcard.
-     *
-     * @param  string|null  $date
-     * @return string
      */
-    protected function getMigrationPath($date = null)
+    protected function getMigrationPath(?string $date = null): string
     {
         $date = $date ?: date('Y_m_d_His');
 
@@ -165,10 +164,8 @@ class MakeMigrationCommand extends Command
 
     /**
      * Get the migration suffix.
-     *
-     * @return string
      */
-    protected function getMigrationSuffix()
+    protected function getMigrationSuffix(): string
     {
         $migrationSuffix = Config::get('entrust.migrationSuffix');
 

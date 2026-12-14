@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file. The project follows [semantic versioning](https://semver.org).
 
+## [8.0.0] - 2026-12-14
+
+Read [UPGRADE.md](UPGRADE.md) before upgrading.
+
+### Added
+
+- A `Gate::before()` hook that grants abilities matching the user's Entrust permission names, so `$user->can()`, `@can`, `$this->authorize()` and the `can:` middleware work with Entrust permissions alongside Policies. Turn it off with `entrust.gate.register`.
+- `entrust.user_key_type` (`bigint`, `uuid` or `ulid`) for the user column of the generated `role_user` table.
+- `entrust_seeder.truncate_tables` to empty the roles, permissions and pivot tables before seeding.
+- `$role->flushUsersCache()` and `$permission->flushRolesCache()`. `flushCache()` on users and roles, `cachedRoles()` and `rolesCacheKey()` on users are public.
+
+### Changed
+
+- Requires Laravel 12 or 13 and PHP 8.2 or newer.
+- Parameter and return types on every method, and `declare(strict_types=1)` in every package file.
+- The user trait no longer overrides Laravel's `can()`. `LaravelEntrustUserInterface` declares `hasPermission()` instead of `can()`.
+- Caching works on every cache store. Each user's roles and each role's permissions have their own key, and changes clear only the affected keys. Renaming a role or permission is seen at once.
+- The generated seeder no longer truncates anything by default, never truncates the users table, and reuses existing roles, permissions and users (by name or email), so it can run more than once.
+- The default `entrust_seeder.user_roles` is empty. It created `admin@gmail.com` with the password `123456`.
+- The generated migration is an anonymous class and uses `foreignId()->constrained()`.
+- `attachRole()`, `detachRole()` and `syncRoles()` throw `InvalidArgumentException` for an invalid role. `ability()`'s option errors have messages.
+- The Artisan commands return exit codes, and `laravel-entrust:setup` stops when a command fails.
+
+### Removed
+
+- Support for Laravel 10 and 11 and PHP 8.1.
+- `can()` on `LaravelEntrustUserTrait`.
+- Cache tags: `Helper::flushCache()`, and the tag argument of `Helper::remember()`.
+
 ## [7.1.0] - 2026-12-14
 
 ### Added

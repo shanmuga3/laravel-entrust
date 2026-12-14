@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Traits;
 
 use Illuminate\Database\Eloquent\Collection;
@@ -23,50 +25,24 @@ use Shanmuga\LaravelEntrust\Helpers\Helper;
 trait LaravelEntrustRoleTrait
 {
     /**
-     * Get the role's permissions, cached when the cache store supports tags.
-     *
-     * @return Collection
-     */
-    public function cachedPermissions()
-    {
-        return Helper::remember(
-            Config::get('entrust.tables.permission_role'),
-            'entrust_permissions_for_role_'.$this->getKey(),
-            function () {
-                return $this->permissions()->get();
-            }
-        );
-    }
-
-    /**
-     * Flush the cached permissions of every role, and the cached roles of every user.
-     *
-     * @return $this
-     */
-    protected function flushCache()
-    {
-        Helper::flushCache(
-            Config::get('entrust.tables.permission_role'),
-            Config::get('entrust.tables.role_user')
-        );
-
-        return $this;
-    }
-
-    /**
      * Boot the role trait.
-     * Attach event listener to remove the many-to-many records when trying to delete.
-     * Will NOT delete any records on a soft delete, only on a force delete.
      *
-     * @return void
+     * A saved role clears the cached roles of its users, so a renamed role is seen at once.
+     * A deleted role loses its user and permission assignments. A soft delete keeps them;
+     * a force delete removes them.
      */
-    public static function bootLaravelEntrustRoleTrait()
+    public static function bootLaravelEntrustRoleTrait(): void
     {
-        static::deleting(function ($role) {
-            if (method_exists($role, 'bootSoftDeletes') && ! $role->forceDeleting) {
+        static::saved(function ($role): void {
+            $role->flushUsersCache();
+        });
+
+        static::deleting(function ($role): void {
+            if (method_exists($role, 'isForceDeleting') && ! $role->isForceDeleting()) {
                 return;
             }
 
+            $role->flushUsersCache();
             $role->users()->sync([]);
             $role->permissions()->sync([]);
             $role->flushCache();
@@ -75,10 +51,8 @@ trait LaravelEntrustRoleTrait
 
     /**
      * Many-to-Many relations with the user model.
-     *
-     * @return BelongsToMany
      */
-    public function users()
+    public function users(): BelongsToMany
     {
         return $this->belongsToMany(
             Config::get('entrust.user_model'),
@@ -90,10 +64,8 @@ trait LaravelEntrustRoleTrait
 
     /**
      * Many-to-Many relations with the permission model.
-     *
-     * @return BelongsToMany
      */
-    public function permissions()
+    public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(
             Config::get('entrust.models.permission'),
@@ -104,15 +76,60 @@ trait LaravelEntrustRoleTrait
     }
 
     /**
+     * Get the role's permissions, from the cache when caching is enabled.
+     */
+    public function cachedPermissions(): Collection
+    {
+        return Helper::remember(
+            Helper::rolePermissionsKey($this->getKey()),
+            fn () => $this->permissions()->get()
+        );
+    }
+
+    /**
+     * Forget the role's cached permissions.
+     *
+     * @return $this
+     */
+    public function flushCache(): static
+    {
+        Helper::forget(Helper::rolePermissionsKey($this->getKey()));
+
+        return $this;
+    }
+
+    /**
+     * Forget the cached roles of every user that has this role.
+     *
+     * @return $this
+     */
+    public function flushUsersCache(): static
+    {
+        if (! Helper::cacheEnabled()) {
+            return $this;
+        }
+
+        $relation = $this->users();
+        $userTable = $relation->getRelated()->getTable();
+
+        $keys = $relation->pluck($relation->getQualifiedRelatedKeyName())
+            ->map(fn ($id) => Helper::userRolesKey($userTable, $id))
+            ->all();
+
+        Helper::forget(...$keys);
+
+        return $this;
+    }
+
+    /**
      * Checks if the role has a permission by its name.
      *
      * Accepts an array, a pipe separated string, and wildcards such as "*-users".
      *
-     * @param  string|array  $name  Permission name or array of permission names.
+     * @param  string|array<int, string>|null  $name  A permission name, a pipe separated string or an array of names.
      * @param  bool  $requireAll  All permissions in the array are required.
-     * @return bool
      */
-    public function hasPermission($name, $requireAll = false)
+    public function hasPermission(string|array|null $name, bool $requireAll = false): bool
     {
         $name = Helper::standardize($name);
 
@@ -127,9 +144,7 @@ trait LaravelEntrustRoleTrait
                 }
             }
 
-            // If we've made it this far and $requireAll is FALSE, then NONE of the permissions were found
-            // If we've made it this far and $requireAll is TRUE, then ALL of the permissions were found.
-            // Return the value of $requireAll;
+            // None were found when $requireAll is false; all were found when it is true.
             return $requireAll;
         }
 
@@ -147,12 +162,12 @@ trait LaravelEntrustRoleTrait
     }
 
     /**
-     * Save the inputted permissions.
+     * Sync the role's permissions to exactly the given permissions; none when empty.
      *
-     * @param  mixed  $permissions
+     * @param  mixed  $permissions  Anything BelongsToMany::sync() accepts.
      * @return $this
      */
-    public function syncPermissions($permissions)
+    public function syncPermissions(mixed $permissions): static
     {
         if (! empty($permissions)) {
             $this->permissions()->sync($permissions);
@@ -160,46 +175,42 @@ trait LaravelEntrustRoleTrait
             $this->permissions()->detach();
         }
 
-        $this->flushCache();
-
-        return $this;
+        return $this->flushCache();
     }
 
     /**
-     * Attach permission to current role.
+     * Attach a permission to the role.
      *
-     * @param  Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @param  Model|array{id: int|string}|int|string  $permission  A model, an array with an 'id' key, or an id.
      * @return $this
      */
-    public function attachPermission($permission)
+    public function attachPermission(mixed $permission): static
     {
         $this->permissions()->attach($this->getPermissionId($permission));
-        $this->flushCache();
 
-        return $this;
+        return $this->flushCache();
     }
 
     /**
-     * Detach permission from current role.
+     * Detach a permission from the role.
      *
-     * @param  Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @param  Model|array{id: int|string}|int|string  $permission  A model, an array with an 'id' key, or an id.
      * @return $this
      */
-    public function detachPermission($permission)
+    public function detachPermission(mixed $permission): static
     {
         $this->permissions()->detach($this->getPermissionId($permission));
-        $this->flushCache();
 
-        return $this;
+        return $this->flushCache();
     }
 
     /**
-     * Attach multiple permissions to current role.
+     * Attach multiple permissions to the role.
      *
-     * @param  mixed  $permissions
+     * @param  iterable<mixed>  $permissions
      * @return $this
      */
-    public function attachPermissions($permissions)
+    public function attachPermissions(iterable $permissions): static
     {
         foreach ($permissions as $permission) {
             $this->attachPermission($permission);
@@ -209,14 +220,14 @@ trait LaravelEntrustRoleTrait
     }
 
     /**
-     * Detach multiple permissions from current role
+     * Detach multiple permissions from the role; every permission when none are given.
      *
-     * @param  mixed  $permissions
+     * @param  iterable<mixed>|null  $permissions
      * @return $this
      */
-    public function detachPermissions($permissions = null)
+    public function detachPermissions(?iterable $permissions = null): static
     {
-        if (! $permissions) {
+        if ($permissions === null || $permissions === []) {
             $permissions = $this->permissions()->get();
         }
 
@@ -230,12 +241,9 @@ trait LaravelEntrustRoleTrait
     /**
      * Resolve the id of a permission given as a model, an array with an 'id' key, or an id.
      *
-     * @param  mixed  $permission
-     * @return int|string
-     *
      * @throws InvalidArgumentException
      */
-    protected function getPermissionId($permission)
+    protected function getPermissionId(mixed $permission): int|string
     {
         if ($permission instanceof Model) {
             return $permission->getKey();

@@ -10,21 +10,23 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Middleware;
 
+use Closure;
 use Illuminate\Http\Request;
 
 class LaravelEntrustPermission extends LaravelEntrustMiddleware
 {
     /**
-     * Handle incoming request.
+     * Handle an incoming request.
      *
-     * @param  Request  $request
-     * @param  string|array  $permissions
-     * @param  string  ...$options
-     * @return mixed
+     * Usage: permission:create-post|edit-post[,guard]
+     *
+     * @param  string|array<int, string>  $permissions
      */
-    public function handle($request, \Closure $next, $permissions, ...$options)
+    public function handle(Request $request, Closure $next, string|array $permissions, string ...$options): mixed
     {
         if (! $this->authorization('permissions', $permissions, $options)) {
             return $this->unauthorized();

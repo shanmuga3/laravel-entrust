@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Middleware;
 
 use Illuminate\Http\RedirectResponse;
@@ -20,67 +22,49 @@ use Illuminate\Support\Facades\Redirect;
 
 class LaravelEntrustMiddleware
 {
-    const DELIMITER = '|';
+    public const DELIMITER = '|';
 
     /**
      * Check if the request has authorization to continue.
      *
-     * @param  string  $type
-     * @param  string|array  $rolesPermissions
-     * @param  array  $options  [0] guard name
-     * @return bool
+     * @param  string  $type  roles or permissions
+     * @param  string|array<int, string>  $rolesPermissions
+     * @param  array<int, string>  $options  [0] guard name
      */
-    protected function authorization($type, $rolesPermissions, $options = null)
+    protected function authorization(string $type, string|array $rolesPermissions, array $options = []): bool
     {
-        $guard = isset($options[0]) ? $options[0] : Config::get('entrust.defaults.guard');
-
-        $method = $type == 'roles' ? 'hasRole' : 'hasPermission';
+        $guards = ! empty($options[0]) ? $options[0] : Config::get('entrust.defaults.guard');
+        $method = $type === 'roles' ? 'hasRole' : 'hasPermission';
 
         if (! is_array($rolesPermissions)) {
             $rolesPermissions = explode(self::DELIMITER, $rolesPermissions);
         }
 
-        // Uses multiple guards
-        if (is_array($guard)) {
-            $isAuthorized = false;
+        foreach ((array) $guards as $guard) {
+            $auth = Auth::guard($guard);
 
-            foreach ($guard as $one) {
-                $isAuthorized =
-                    ! Auth::guard($one)->guest() &&
-                    Auth::guard($one)
-                        ->user()
-                        ->$method($rolesPermissions);
-
-                // Prevents the next one to invalidate the authorization
-                if ($isAuthorized) {
-                    return $isAuthorized;
-                }
+            if (! $auth->guest() && $auth->user()->{$method}($rolesPermissions)) {
+                return true;
             }
-
-            return $isAuthorized;
-        } else {
-            return ! Auth::guard($guard)->guest() &&
-                Auth::guard($guard)
-                    ->user()
-                    ->$method($rolesPermissions);
         }
+
+        return false;
     }
 
     /**
-     * The request is unauthorized, so it handles the aborting/redirecting.
+     * The request is unauthorized: abort, or redirect when configured to.
      *
-     * @return RedirectResponse|never
+     * Requests that expect JSON are always aborted.
      */
-    protected function unauthorized()
+    protected function unauthorized(): RedirectResponse
     {
         $handling = Config::get('entrust.middleware.handling');
 
-        // Requests that expect JSON get the abort response even when redirecting is configured.
-        if ($handling == 'abort' || App::make('request')->expectsJson()) {
+        if ($handling === 'abort' || App::make('request')->expectsJson()) {
             $handler = Config::get('entrust.middleware.handlers.abort', []);
             $defaultMessage = 'User does not have any of the necessary access rights.';
 
-            return App::abort($handler['code'] ?? 403, $handler['message'] ?? $defaultMessage);
+            App::abort($handler['code'] ?? 403, $handler['message'] ?? $defaultMessage);
         }
 
         $handler = Config::get("entrust.middleware.handlers.{$handling}");

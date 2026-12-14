@@ -10,22 +10,27 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust;
 
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustAbility;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustPermission;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustRole;
 
+use function Illuminate\Support\enum_value;
+
 class LaravelEntrustServiceProvider extends ServiceProvider
 {
     /**
      * The middlewares to be registered.
      *
-     * @var array
+     * @var array<string, class-string>
      */
-    protected $middlewares = [
+    protected array $middlewares = [
         'role' => LaravelEntrustRole::class,
         'permission' => LaravelEntrustPermission::class,
         'ability' => LaravelEntrustAbility::class,
@@ -33,10 +38,8 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap any application services.
-     *
-     * @return void
      */
-    public function boot()
+    public function boot(): void
     {
         $this->publishes([
             __DIR__.'/config/entrust.php' => config_path('entrust.php'),
@@ -51,6 +54,10 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
         $this->registerMiddlewares();
 
+        $this->callAfterResolving(Gate::class, function (Gate $gate) {
+            $this->registerGate($gate);
+        });
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 Commands\MakeMigrationCommand::class,
@@ -64,10 +71,8 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
     /**
      * Register any application services.
-     *
-     * @return void
      */
-    public function register()
+    public function register(): void
     {
         $this->mergeConfigFrom(
             __DIR__.'/config/entrust.php', 'entrust'
@@ -76,7 +81,7 @@ class LaravelEntrustServiceProvider extends ServiceProvider
             __DIR__.'/config/entrust_seeder.php', 'entrust_seeder'
         );
 
-        $this->app->bind('laravel_entrust', function ($app) {
+        $this->app->bind('laravel_entrust', function ($app): LaravelEntrust {
             return new LaravelEntrust($app);
         });
 
@@ -85,11 +90,8 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
     /**
      * Register the blade directives
-     *
-     * @param  BladeCompiler  $blade
-     * @return void
      */
-    protected function registerBladeDirectives($blade)
+    protected function registerBladeDirectives(BladeCompiler $blade): void
     {
         $facade = '\\'.Facades\LaravelEntrustFacade::class;
 
@@ -138,11 +140,33 @@ class LaravelEntrustServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the middlewares automatically.
+     * Let Laravel's Gate answer Entrust permission names.
      *
-     * @return void
+     * $user->can('edit-post'), @can, $this->authorize() and the can: middleware
+     * then pass for users that have the permission. When the user lacks it the
+     * hook returns null, so Policies and Gate definitions still decide.
      */
-    protected function registerMiddlewares()
+    protected function registerGate(Gate $gate): void
+    {
+        if (! $this->app['config']->get('entrust.gate.register', true)) {
+            return;
+        }
+
+        $gate->before(function ($user, mixed $ability): ?bool {
+            $ability = enum_value($ability);
+
+            if (is_string($ability) && method_exists($user, 'hasPermission') && $user->hasPermission($ability)) {
+                return true;
+            }
+
+            return null;
+        });
+    }
+
+    /**
+     * Register the middlewares automatically.
+     */
+    protected function registerMiddlewares(): void
     {
         if (! $this->app['config']->get('entrust.middleware.register')) {
             return;

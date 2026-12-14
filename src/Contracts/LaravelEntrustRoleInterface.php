@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Contracts;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,57 +20,43 @@ interface LaravelEntrustRoleInterface
 {
     /**
      * Many-to-Many relations with the permission model.
-     *
-     * @return BelongsToMany
      */
-    public function permissions();
+    public function permissions(): BelongsToMany;
 
     /**
      * Checks if the role has a permission by its name.
      *
-     * @param  string|array  $permission  Permission name or array of permission names.
+     * @param  string|array<int, string>|null  $name  A permission name, a pipe separated string or an array of names.
      * @param  bool  $requireAll  All permissions in the array are required.
-     * @return bool
      */
-    public function hasPermission($permission, $requireAll);
+    public function hasPermission(string|array|null $name, bool $requireAll = false): bool;
 
     /**
-     * Save the inputted permissions.
-     *
-     * @param  mixed  $permissions
-     * @return static
+     * Sync the role's permissions to exactly the given permissions.
      */
-    public function syncPermissions($permissions);
+    public function syncPermissions(mixed $permissions): static;
 
     /**
-     * Attach permission to current role.
-     *
-     * @param  object|array  $permission
-     * @return static
+     * Attach a permission to the role.
      */
-    public function attachPermission($permission);
+    public function attachPermission(mixed $permission): static;
 
     /**
-     * Detach permission from current role.
-     *
-     * @param  object|array  $permission
-     * @return static
+     * Detach a permission from the role.
      */
-    public function detachPermission($permission);
+    public function detachPermission(mixed $permission): static;
 
     /**
-     * Attach multiple permissions to current role.
+     * Attach multiple permissions to the role.
      *
-     * @param  mixed  $permissions
-     * @return static
+     * @param  iterable<mixed>  $permissions
      */
-    public function attachPermissions($permissions);
+    public function attachPermissions(iterable $permissions): static;
 
     /**
-     * Detach multiple permissions from current role
+     * Detach multiple permissions from the role; every permission when none are given.
      *
-     * @param  mixed  $permissions
-     * @return static
+     * @param  iterable<mixed>|null  $permissions
      */
-    public function detachPermissions($permissions);
+    public function detachPermissions(?iterable $permissions = null): static;
 }

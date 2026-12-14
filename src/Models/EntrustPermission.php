@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -38,7 +40,7 @@ class EntrustPermission extends Model implements LaravelEntrustPermissionInterfa
     /**
      * Creates a new instance of the model.
      *
-     * @return void
+     * @param  array<string, mixed>  $attributes
      */
     public function __construct(array $attributes = [])
     {

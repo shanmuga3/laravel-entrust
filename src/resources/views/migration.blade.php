@@ -1,60 +1,58 @@
 <?php echo '<?php' ?>
 
+@php
+    $userForeign = ['uuid' => 'foreignUuid', 'ulid' => 'foreignUlid'][$entrust['user_key_type'] ?? 'bigint'] ?? 'foreignId';
+@endphp
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class {{ $class }} extends Migration
+return new class extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
-        // Schema to create roles table
         Schema::create('{{ $entrust['tables']['roles'] }}', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->string('name')->unique();
             $table->string('display_name')->nullable();
             $table->string('description')->nullable();
             $table->timestamps();
         });
 
-        // Schema to create permissions table
         Schema::create('{{ $entrust['tables']['permissions'] }}', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->string('name')->unique();
             $table->string('display_name')->nullable();
             $table->string('description')->nullable();
             $table->timestamps();
         });
-        
-        // Schema to create role_users table
+
         Schema::create('{{ $entrust['tables']['role_user'] }}', function (Blueprint $table) {
-            $table->unsignedBigInteger('{{ $entrust['foreign_keys']['role'] }}');
-            $table->unsignedBigInteger('{{ $entrust['foreign_keys']['user'] }}');
-
-            $table->foreign('{{ $entrust['foreign_keys']['user'] }}')->references('id')->on('{{ $entrust['user_table'] }}')
-                ->onUpdate('cascade')->onDelete('cascade');
-
-            $table->foreign('{{ $entrust['foreign_keys']['role'] }}')->references('id')->on('{{ $entrust['tables']['roles'] }}')
-                ->onUpdate('cascade')->onDelete('cascade');
+            $table->foreignId('{{ $entrust['foreign_keys']['role'] }}')
+                ->constrained('{{ $entrust['tables']['roles'] }}')
+                ->cascadeOnUpdate()
+                ->cascadeOnDelete();
+            $table->{{ $userForeign }}('{{ $entrust['foreign_keys']['user'] }}')
+                ->constrained('{{ $entrust['user_table'] }}')
+                ->cascadeOnUpdate()
+                ->cascadeOnDelete();
 
             $table->primary(['{{ $entrust['foreign_keys']['user'] }}', '{{ $entrust['foreign_keys']['role'] }}']);
         });
 
-        // Schema to create permission_role table
         Schema::create('{{ $entrust['tables']['permission_role'] }}', function (Blueprint $table) {
-            $table->unsignedBigInteger('{{ $entrust['foreign_keys']['permission'] }}');
-            $table->unsignedBigInteger('{{ $entrust['foreign_keys']['role'] }}');
-
-            $table->foreign('{{ $entrust['foreign_keys']['permission'] }}')->references('id')->on('{{ $entrust['tables']['permissions'] }}')
-                ->onUpdate('cascade')->onDelete('cascade');
-            $table->foreign('{{ $entrust['foreign_keys']['role'] }}')->references('id')->on('{{ $entrust['tables']['roles'] }}')
-                ->onUpdate('cascade')->onDelete('cascade');
+            $table->foreignId('{{ $entrust['foreign_keys']['permission'] }}')
+                ->constrained('{{ $entrust['tables']['permissions'] }}')
+                ->cascadeOnUpdate()
+                ->cascadeOnDelete();
+            $table->foreignId('{{ $entrust['foreign_keys']['role'] }}')
+                ->constrained('{{ $entrust['tables']['roles'] }}')
+                ->cascadeOnUpdate()
+                ->cascadeOnDelete();
 
             $table->primary(['{{ $entrust['foreign_keys']['permission'] }}', '{{ $entrust['foreign_keys']['role'] }}']);
         });
@@ -62,14 +60,12 @@ class {{ $class }} extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('{{ $entrust['tables']['permission_role'] }}');
         Schema::dropIfExists('{{ $entrust['tables']['role_user'] }}');
         Schema::dropIfExists('{{ $entrust['tables']['permissions'] }}');
         Schema::dropIfExists('{{ $entrust['tables']['roles'] }}');
     }
-}
+};

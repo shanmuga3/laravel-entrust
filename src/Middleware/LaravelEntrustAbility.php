@@ -10,8 +10,11 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Middleware;
 
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -23,13 +26,11 @@ class LaravelEntrustAbility extends LaravelEntrustMiddleware
      *
      * Usage: ability:role1|role2,permission1|permission2[,guard[,validateAll]]
      *
-     * @param  Request  $request
-     * @param  string|array  $roles
-     * @param  string|array  $permissions
-     * @param  mixed  ...$options  [0] guard name, [1] validate all (true|false)
-     * @return mixed
+     * @param  string|array<int, string>  $roles
+     * @param  string|array<int, string>  $permissions
+     * @param  string  ...$options  [0] guard name, [1] validate all (true|false)
      */
-    public function handle($request, \Closure $next, $roles, $permissions, ...$options)
+    public function handle(Request $request, Closure $next, string|array $roles, string|array $permissions, string ...$options): mixed
     {
         if (! is_array($roles)) {
             $roles = explode(self::DELIMITER, $roles);
@@ -39,15 +40,11 @@ class LaravelEntrustAbility extends LaravelEntrustMiddleware
             $permissions = explode(self::DELIMITER, $permissions);
         }
 
-        $guard = ! empty($options[0]) ? $options[0] : Config::get('entrust.defaults.guard');
-        $validateAll = $options[1] ?? false;
+        $guards = ! empty($options[0]) ? $options[0] : Config::get('entrust.defaults.guard');
+        $validateAll = filter_var($options[1] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-        if (! is_bool($validateAll)) {
-            $validateAll = filter_var($validateAll, FILTER_VALIDATE_BOOLEAN);
-        }
-
-        foreach ((array) $guard as $one) {
-            $auth = Auth::guard($one);
+        foreach ((array) $guards as $guard) {
+            $auth = Auth::guard($guard);
 
             if (! $auth->guest() && $auth->user()->ability($roles, $permissions, ['validate_all' => $validateAll])) {
                 return $next($request);

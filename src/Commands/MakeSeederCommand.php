@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Commands;
 
 use Illuminate\Console\Command;
@@ -33,37 +35,37 @@ class MakeSeederCommand extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return void
      */
-    public function handle()
+    public function handle(): int
     {
         if (file_exists($this->seederPath())) {
             $this->warn('The LaravelEntrustSeeder file already exists. Delete the existing one if you want to create a new one.');
 
-            return;
+            return self::SUCCESS;
         }
 
         if ($this->createSeeder()) {
             $this->info('LaravelEntrustSeeder successfully created!');
-        } else {
-            $this->error(
-                "Couldn't create seeder.\n".
-                'Check the write permissions within the database/seeds directory.'
-            );
+
+            return self::SUCCESS;
         }
+
+        $this->error(
+            "Couldn't create seeder.\n".
+            'Check the write permissions within the database/seeders directory.'
+        );
+
+        return self::FAILURE;
     }
 
     /**
-     * Create the seeder
-     *
-     * @return bool
+     * Create the seeder.
      */
-    protected function createSeeder()
+    protected function createSeeder(): bool
     {
-        $role = Config::get('entrust.models.role', 'App\Role');
-        $permission = Config::get('entrust.models.permission', 'App\Permission');
-        $user = Config::get('entrust.user_model', ['App\User']);
+        $role = Config::get('entrust.models.role', 'App\Models\Role');
+        $permission = Config::get('entrust.models.permission', 'App\Models\Permission');
+        $user = Config::get('entrust.user_model', 'App\Models\User');
 
         $output = $this->laravel['view']->make('laravel-entrust::seeder')
             ->with(compact([
@@ -86,10 +88,8 @@ class MakeSeederCommand extends Command
 
     /**
      * Get the seeder path.
-     *
-     * @return string
      */
-    private function seederPath()
+    private function seederPath(): string
     {
         return database_path('seeders/LaravelEntrustSeeder.php');
     }

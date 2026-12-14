@@ -41,6 +41,51 @@ class SeederTest extends DatabaseTestCase
         $this->assertNotSame('secret', $admin->password);
     }
 
+    public function test_the_seeder_can_run_twice_and_keeps_existing_users(): void
+    {
+        $existing = $this->makeUser('Existing');
+        config([
+            'entrust_seeder.role_structure' => ['admin' => ['users' => 'c,r']],
+            'entrust_seeder.user_roles' => [
+                'admin' => [['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'secret']],
+            ],
+        ]);
+
+        $this->runSeeder();
+        $this->runSeeder();
+
+        $this->assertSame(1, Role::count());
+        $this->assertSame(2, Permission::count());
+        $this->assertSame(2, User::count());
+        $this->assertTrue(User::whereKey($existing->id)->exists());
+        $this->assertSame(1, User::where('email', 'admin@example.com')->firstOrFail()->roles()->count());
+    }
+
+    public function test_the_seeder_creates_no_users_by_default(): void
+    {
+        $this->runSeeder();
+
+        $this->assertSame(0, User::count());
+        $this->assertGreaterThan(0, Role::count());
+    }
+
+    public function test_truncating_keeps_the_users_table(): void
+    {
+        $user = $this->makeUser();
+        $old = Role::create(['name' => 'old']);
+        $user->attachRole($old);
+        config([
+            'entrust_seeder.truncate_tables' => true,
+            'entrust_seeder.role_structure' => ['admin' => ['users' => 'r']],
+        ]);
+
+        $this->runSeeder();
+
+        $this->assertSame(['admin'], Role::pluck('name')->all());
+        $this->assertTrue(User::whereKey($user->id)->exists());
+        $this->assertSame(0, $user->roles()->count());
+    }
+
     private function runSeeder(): void
     {
         $code = view('laravel-entrust::seeder')->with([

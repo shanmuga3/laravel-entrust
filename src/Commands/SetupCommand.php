@@ -10,6 +10,8 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Commands;
 
 use Illuminate\Console\Command;
@@ -33,9 +35,9 @@ class SetupCommand extends Command
     /**
      * Commands to call with their description.
      *
-     * @var array
+     * @var array<string, string>
      */
-    protected $calls = [
+    protected array $calls = [
         'laravel-entrust:migration' => 'Creating migration...',
         'laravel-entrust:seeder' => 'Creating Seeds...',
         'laravel-entrust:role' => 'Creating Roles Model...',
@@ -44,14 +46,17 @@ class SetupCommand extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return void
      */
-    public function handle()
+    public function handle(): int
     {
         foreach ($this->calls as $command => $info) {
             $this->line(PHP_EOL.$info);
-            $this->call($command);
+
+            if ($this->call($command) !== self::SUCCESS) {
+                return self::FAILURE;
+            }
         }
+
+        return self::SUCCESS;
     }
 }

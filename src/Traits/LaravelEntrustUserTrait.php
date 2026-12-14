@@ -10,9 +10,13 @@
  * @author      Shanmugarajan
  */
 
+declare(strict_types=1);
+
 namespace Shanmuga\LaravelEntrust\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
@@ -23,47 +27,17 @@ use Shanmuga\LaravelEntrust\Helpers\Helper;
 trait LaravelEntrustUserTrait
 {
     /**
-     * Get the user's roles, cached when the cache store supports tags.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    protected function cachedRoles()
-    {
-        return Helper::remember(
-            Config::get('entrust.tables.role_user'),
-            'entrust_roles_for_user_'.$this->getKey(),
-            function () {
-                return $this->roles()->get();
-            }
-        );
-    }
-
-    /**
-     * Flush the cached roles of every user.
-     *
-     * @return $this
-     */
-    protected function flushCache()
-    {
-        Helper::flushCache(Config::get('entrust.tables.role_user'));
-
-        return $this;
-    }
-
-    /**
      * Boot the user trait.
-     * Attach event listener to remove the many-to-many records when trying to delete.
-     * Will NOT delete any records on a soft delete, only on a force delete.
      *
-     * @return void
+     * Clears the user's cached roles when the user changes, and removes the user's
+     * role assignments on a delete. A soft delete keeps them; a force delete removes them.
      */
-    public static function bootLaravelEntrustUserTrait()
+    public static function bootLaravelEntrustUserTrait(): void
     {
-        $flushCache = function ($user) {
+        $flushCache = function ($user): void {
             $user->flushCache();
         };
 
-        // If the user doesn't use SoftDeletes.
         if (method_exists(static::class, 'restored')) {
             static::restored($flushCache);
         }
@@ -71,8 +45,8 @@ trait LaravelEntrustUserTrait
         static::deleted($flushCache);
         static::saved($flushCache);
 
-        static::deleting(function ($user) {
-            if (method_exists($user, 'bootSoftDeletes') && ! $user->forceDeleting) {
+        static::deleting(function ($user): void {
+            if (method_exists($user, 'isForceDeleting') && ! $user->isForceDeleting()) {
                 return;
             }
 
@@ -82,10 +56,8 @@ trait LaravelEntrustUserTrait
 
     /**
      * Many-to-Many relations with Role.
-     *
-     * @return BelongsToMany
      */
-    public function roles()
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(
             Config::get('entrust.models.role'),
@@ -96,11 +68,39 @@ trait LaravelEntrustUserTrait
     }
 
     /**
+     * Get the user's roles, from the cache when caching is enabled.
+     */
+    public function cachedRoles(): EloquentCollection
+    {
+        return Helper::remember($this->rolesCacheKey(), fn () => $this->roles()->get());
+    }
+
+    /**
+     * The cache key of the user's roles.
+     */
+    public function rolesCacheKey(): string
+    {
+        return Helper::userRolesKey($this->getTable(), $this->getKey());
+    }
+
+    /**
+     * Forget the user's cached roles.
+     *
+     * @return $this
+     */
+    public function flushCache(): static
+    {
+        Helper::forget($this->rolesCacheKey());
+
+        return $this;
+    }
+
+    /**
      * Get the names of the user's roles.
      *
      * @return array<int, string>
      */
-    public function getRoles()
+    public function getRoles(): array
     {
         return $this->cachedRoles()->pluck('name')->all();
     }
@@ -108,11 +108,10 @@ trait LaravelEntrustUserTrait
     /**
      * Checks if the user has a role by its name.
      *
-     * @param  string|array|null  $name  Role name or array of role names.
+     * @param  string|array<int, string>|null  $name  A role name, a pipe separated string or an array of names.
      * @param  bool  $requireAll  All roles in the array are required.
-     * @return bool
      */
-    public function hasRole($name, $requireAll = false)
+    public function hasRole(string|array|null $name, bool $requireAll = false): bool
     {
         $name = Helper::standardize($name);
 
@@ -127,15 +126,17 @@ trait LaravelEntrustUserTrait
                 }
             }
 
-            // If we've made it this far and $requireAll is FALSE, then NONE of the roles were found
-            // If we've made it this far and $requireAll is TRUE, then ALL of the roles were found.
-            // Return the value of $requireAll;
+            // None were found when $requireAll is false; all were found when it is true.
             return $requireAll;
-        } elseif ($name !== null && $name !== '') {
-            foreach ($this->cachedRoles() as $role) {
-                if ($role->name == $name) {
-                    return true;
-                }
+        }
+
+        if ($name === null || $name === '') {
+            return false;
+        }
+
+        foreach ($this->cachedRoles() as $role) {
+            if ($role->name === $name) {
+                return true;
             }
         }
 
@@ -143,37 +144,40 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Check if user has a permission by its name.
+     * Check if the user has a permission by its name.
      *
-     * @param  string|array|null  $permission  Permission string or array of permissions.
+     * Wildcards such as "*-users" are matched against the permission names.
+     *
+     * @param  string|array<int, string>|null  $permission  A permission name, a pipe separated string or an array of names.
      * @param  bool  $requireAll  All permissions in the array are required.
-     * @return bool
      */
-    public function hasPermission($permission, $requireAll = false)
+    public function hasPermission(string|array|null $permission, bool $requireAll = false): bool
     {
-        $permission = $this->standardize($permission);
-        if (is_array($permission)) {
-            foreach ($permission as $permName) {
-                $hasPerm = $this->hasPermission($permName);
+        $permission = Helper::standardize($permission);
 
-                if ($hasPerm && ! $requireAll) {
+        if (is_array($permission)) {
+            foreach ($permission as $permissionName) {
+                $hasPermission = $this->hasPermission($permissionName);
+
+                if ($hasPermission && ! $requireAll) {
                     return true;
-                } elseif (! $hasPerm && $requireAll) {
+                } elseif (! $hasPermission && $requireAll) {
                     return false;
                 }
             }
 
-            // If we've made it this far and $requireAll is FALSE, then NONE of the perms were found
-            // If we've made it this far and $requireAll is TRUE, then ALL of the perms were found.
-            // Return the value of $requireAll;
+            // None were found when $requireAll is false; all were found when it is true.
             return $requireAll;
-        } elseif ($permission !== null && $permission !== '') {
-            foreach ($this->cachedRoles() as $role) {
-                // Validate against the Permission table
-                foreach ($role->cachedPermissions() as $perm) {
-                    if (Str::is($permission, $perm->name)) {
-                        return true;
-                    }
+        }
+
+        if ($permission === null || $permission === '') {
+            return false;
+        }
+
+        foreach ($this->cachedRoles() as $role) {
+            foreach ($role->cachedPermissions() as $rolePermission) {
+                if (Str::is($permission, $rolePermission->name)) {
+                    return true;
                 }
             }
         }
@@ -182,26 +186,11 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Check if user has a permission by its name.
+     * Alias of hasPermission().
      *
-     * @param  string|array  $permission  Permission string or array of permissions.
-     * @param  bool  $requireAll  All permissions in the array are required.
-     *
-     * @return bool
+     * @param  string|array<int, string>|null  $permission
      */
-    public function can($permission, $requireAll = false)
-    {
-        return $this->hasPermission($permission, $requireAll);
-    }
-
-    /**
-     * Check if user has a permission by its name.
-     *
-     * @param  string|array  $permission  Permission string or array of permissions.
-     * @param  bool  $requireAll  All permissions in the array are required.
-     * @return bool
-     */
-    public function isAbleTo($permission, $requireAll = false)
+    public function isAbleTo(string|array|null $permission, bool $requireAll = false): bool
     {
         return $this->hasPermission($permission, $requireAll);
     }
@@ -209,81 +198,64 @@ trait LaravelEntrustUserTrait
     /**
      * Checks role(s) and permission(s).
      *
-     * @param  string|array  $roles  Array of roles or comma separated string
-     * @param  string|array  $permissions  Array of permissions or comma separated string.
-     * @param  array  $options  validate_all (true|false) or return_type (boolean|array|both)
+     * @param  string|array<int, string>  $roles  An array of roles or a comma separated string.
+     * @param  string|array<int, string>  $permissions  An array of permissions or a comma separated string.
+     * @param  array<string, mixed>  $options  validate_all (true|false), return_type (boolean|array|both)
+     * @return bool|array<mixed>
      *
-     *
-     * @return array|bool
      * @throws InvalidArgumentException
      */
-    public function ability($roles, $permissions, $options = [])
+    public function ability(string|array $roles, string|array $permissions, array $options = []): bool|array
     {
-        // Convert string to array if that's what is passed in.
         if (! is_array($roles)) {
             $roles = explode(',', $roles);
         }
+
         if (! is_array($permissions)) {
             $permissions = explode(',', $permissions);
         }
 
-        // Set up default values and validate options.
-        if (! isset($options['validate_all'])) {
-            $options['validate_all'] = false;
-        } else {
-            if ($options['validate_all'] !== true && $options['validate_all'] !== false) {
-                throw new InvalidArgumentException;
-            }
+        $validateAll = $options['validate_all'] ?? false;
+        if (! is_bool($validateAll)) {
+            throw new InvalidArgumentException('The validate_all option must be a boolean.');
         }
 
-        if (! isset($options['return_type'])) {
-            $options['return_type'] = 'boolean';
-        } else {
-            if ($options['return_type'] != 'boolean' &&
-                $options['return_type'] != 'array' &&
-                $options['return_type'] != 'both') {
-                throw new InvalidArgumentException;
-            }
+        $returnType = $options['return_type'] ?? 'boolean';
+        if (! in_array($returnType, ['boolean', 'array', 'both'], true)) {
+            throw new InvalidArgumentException('The return_type option must be boolean, array or both.');
         }
 
-        // Loop through roles and permissions and check each.
         $checkedRoles = [];
-        $checkedPermissions = [];
         foreach ($roles as $role) {
             $checkedRoles[$role] = $this->hasRole($role);
         }
 
+        $checkedPermissions = [];
         foreach ($permissions as $permission) {
-            $checkedPermissions[$permission] = $this->can($permission);
+            $checkedPermissions[$permission] = $this->hasPermission($permission);
         }
 
-        // If validate all and there is a false in either
-        // Check that if validate all, then there should not be any false.
-        // Check that if not validate all, there must be at least one true.
-        if (($options['validate_all'] && ! (in_array(false, $checkedRoles) || in_array(false, $checkedPermissions))) ||
-            (! $options['validate_all'] && (in_array(true, $checkedRoles) || in_array(true, $checkedPermissions)))) {
-            $validateAll = true;
-        } else {
-            $validateAll = false;
-        }
+        $checks = array_merge(array_values($checkedRoles), array_values($checkedPermissions));
+        $result = $validateAll
+            ? ! in_array(false, $checks, true)
+            : in_array(true, $checks, true);
 
-        // Return based on option
-        if ($options['return_type'] == 'boolean') {
-            return $validateAll;
-        } elseif ($options['return_type'] == 'array') {
-            return ['roles' => $checkedRoles, 'permissions' => $checkedPermissions];
-        } else {
-            return [$validateAll, ['roles' => $checkedRoles, 'permissions' => $checkedPermissions]];
-        }
+        $details = ['roles' => $checkedRoles, 'permissions' => $checkedPermissions];
+
+        return match ($returnType) {
+            'boolean' => $result,
+            'array' => $details,
+            default => [$result, $details],
+        };
     }
 
     /**
-     * Alias to eloquent many-to-many relation's attach() method.
+     * Attach a role to the user.
      *
-     * @param  mixed  $role  A Role model, an array with an 'id' key, or an id.
-     * @return static
+     * @param  Model|array{id: int|string}|int|string  $role  A role model, an array with an 'id' key, or an id.
+     * @return $this
      */
-    public function attachRole($role)
+    public function attachRole(mixed $role): static
     {
         $this->roles()->attach($this->getRoleId($role));
         $this->flushCache();
@@ -292,12 +264,12 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Alias to eloquent many-to-many relation's detach() method.
+     * Detach a role from the user.
      *
-     * @param  mixed  $role
-     * @return static
+     * @param  Model|array{id: int|string}|int|string  $role  A role model, an array with an 'id' key, or an id.
+     * @return $this
      */
-    public function detachRole($role)
+    public function detachRole(mixed $role): static
     {
         $this->roles()->detach($this->getRoleId($role));
         $this->flushCache();
@@ -306,12 +278,12 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Attach multiple roles to a user.
+     * Attach multiple roles to the user.
      *
-     * @param  mixed  $roles
-     * @return static
+     * @param  iterable<mixed>  $roles
+     * @return $this
      */
-    public function attachRoles($roles = [])
+    public function attachRoles(iterable $roles = []): static
     {
         foreach ($roles as $role) {
             $this->attachRole($role);
@@ -321,14 +293,14 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Detach multiple roles from a user.
+     * Detach multiple roles from the user; every role when none are given.
      *
-     * @param  mixed  $roles
-     * @return static
+     * @param  iterable<mixed>|null  $roles
+     * @return $this
      */
-    public function detachRoles($roles = [])
+    public function detachRoles(?iterable $roles = null): static
     {
-        if (empty($roles)) {
+        if ($roles === null || $roles === []) {
             $roles = $this->roles()->get();
         }
 
@@ -340,14 +312,14 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Sync the user's roles to exactly the given roles, then flush the cached roles.
+     * Sync the user's roles to exactly the given roles, then forget the cached roles.
      *
-     * Called without arguments it only flushes the cached roles, as in 7.0.
+     * Called without arguments it only forgets the cached roles.
      *
-     * @param  iterable|null  $roles  Role models, arrays with an 'id' key, or ids.
-     * @return static
+     * @param  iterable<mixed>|null  $roles  Role models, arrays with an 'id' key, or ids.
+     * @return $this
      */
-    public function syncRoles($roles = null)
+    public function syncRoles(?iterable $roles = null): static
     {
         if ($roles !== null) {
             $ids = [];
@@ -367,58 +339,55 @@ trait LaravelEntrustUserTrait
     /**
      * Resolve the id of a role given as a model, an array with an 'id' key, or an id.
      *
-     * @param  mixed  $role
-     * @return mixed
+     * @throws InvalidArgumentException
      */
-    protected function getRoleId($role)
+    protected function getRoleId(mixed $role): int|string
     {
-        if (is_object($role)) {
+        if ($role instanceof Model) {
             return $role->getKey();
         }
 
-        if (is_array($role)) {
+        if (is_array($role) && isset($role['id'])) {
             return $role['id'];
         }
 
-        return $role;
+        if (is_int($role) || is_string($role)) {
+            return $role;
+        }
+
+        throw new InvalidArgumentException('A role must be a model, an array with an "id" key, or an id.');
     }
 
     /**
-     * Return all the user permissions.
+     * Return all the user's permissions, without duplicates.
      *
-     * @return Collection|static
+     * @return Collection<int, Model>
      */
-    public function allPermissions()
+    public function allPermissions(): Collection
     {
-        $roles = $this->roles()->with('permissions')->get();
-
-        $permissions = $roles->flatMap(function ($role) {
-            return $role->permissions;
-        });
-
-        return $permissions->unique('name');
+        return $this->roles()->with('permissions')->get()
+            ->flatMap(fn ($role) => $role->permissions)
+            ->unique('name')
+            ->values();
     }
 
     /**
-     *Filtering users according to their role
-     *
-     * @param  Builder  $query
-     * @param  string  $role
-     * @return Builder
+     * Filter users by the name of a role.
      */
-    public function scopeWithRole($query, $role)
+    public function scopeWithRole(Builder $query, string $role): Builder
     {
-        return $query->whereHas('roles', function ($query) use ($role) {
+        return $query->whereHas('roles', function (Builder $query) use ($role) {
             $query->where('name', $role);
         });
     }
 
     /**
-     * Checks if the string passed contains a pipe '|' and explodes the string to an array.
-     * @param  string|array  $value
-     * @return string|array
+     * Split a pipe separated string into an array.
+     *
+     * @param  string|array<int, string>|null  $value
+     * @return string|array<int, string>|null
      */
-    public function standardize($value, $toArray = false)
+    public function standardize(string|array|null $value, bool $toArray = false): string|array|null
     {
         return Helper::standardize($value, $toArray);
     }
@@ -428,12 +397,8 @@ trait LaravelEntrustUserTrait
      *
      * The thing's foreign key defaults to the snake case name of the user model
      * followed by "_id", for example "user_id".
-     *
-     * @param  object  $thing
-     * @param  string|null  $foreignKeyName
-     * @return bool
      */
-    public function owns($thing, $foreignKeyName = null)
+    public function owns(object $thing, ?string $foreignKeyName = null): bool
     {
         $foreignKeyName = $foreignKeyName ?: Str::snake(class_basename($this)).'_id';
 
@@ -443,12 +408,10 @@ trait LaravelEntrustUserTrait
     /**
      * Checks if the user has some role and owns the thing.
      *
-     * @param  string|array  $role
-     * @param  object  $thing
-     * @param  array  $options  requireAll (bool), foreignKeyName (string|null)
-     * @return bool
+     * @param  string|array<int, string>  $role
+     * @param  array{requireAll?: bool, foreignKeyName?: string|null}  $options
      */
-    public function hasRoleAndOwns($role, $thing, $options = [])
+    public function hasRoleAndOwns(string|array $role, object $thing, array $options = []): bool
     {
         $options = $this->checkOwnsOptions($options);
 
@@ -459,12 +422,10 @@ trait LaravelEntrustUserTrait
     /**
      * Checks if the user has some permission and owns the thing.
      *
-     * @param  string|array  $permission
-     * @param  object  $thing
-     * @param  array  $options  requireAll (bool), foreignKeyName (string|null)
-     * @return bool
+     * @param  string|array<int, string>  $permission
+     * @param  array{requireAll?: bool, foreignKeyName?: string|null}  $options
      */
-    public function canAndOwns($permission, $thing, $options = [])
+    public function canAndOwns(string|array $permission, object $thing, array $options = []): bool
     {
         $options = $this->checkOwnsOptions($options);
 
@@ -475,12 +436,12 @@ trait LaravelEntrustUserTrait
     /**
      * Validate and fill the defaults of the options for hasRoleAndOwns and canAndOwns.
      *
-     * @param  array  $options
-     * @return array
+     * @param  array<string, mixed>  $options
+     * @return array{requireAll: bool, foreignKeyName: string|null}
      *
      * @throws InvalidArgumentException
      */
-    protected function checkOwnsOptions($options)
+    protected function checkOwnsOptions(array $options): array
     {
         $options = array_merge(['requireAll' => false, 'foreignKeyName' => null], $options);
 

@@ -39,17 +39,15 @@ abstract class DatabaseTestCase extends TestCase
     protected function runPackageMigration(): void
     {
         $code = view('laravel-entrust::migration')
-            ->with(['entrust' => Config::get('entrust'), 'class' => 'LaravelEntrustTestSetupTables'])
+            ->with(['entrust' => Config::get('entrust')])
             ->render();
 
-        if (! class_exists('LaravelEntrustTestSetupTables', false)) {
-            $path = tempnam(sys_get_temp_dir(), 'entrust').'.php';
-            file_put_contents($path, $code);
-            require $path;
-            unlink($path);
-        }
+        $path = tempnam(sys_get_temp_dir(), 'entrust').'.php';
+        file_put_contents($path, $code);
+        $migration = require $path;
+        unlink($path);
 
-        (new \LaravelEntrustTestSetupTables)->up();
+        $migration->up();
     }
 
     protected function makeUser(string $name = 'Jane', array $attributes = []): User

@@ -4,6 +4,7 @@ namespace Shanmuga\LaravelEntrust\Tests\Database;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Shanmuga\LaravelEntrust\Tests\DatabaseTestCase;
 use Shanmuga\LaravelEntrust\Tests\Models\Permission;
@@ -71,11 +72,27 @@ class UserTraitTest extends DatabaseTestCase
         $this->assertFalse($this->user->hasPermission('delete-*'));
     }
 
-    public function test_can_and_is_able_to_are_aliases(): void
+    public function test_is_able_to_is_an_alias(): void
+    {
+        $this->assertTrue($this->user->isAbleTo('create-post'));
+        $this->assertFalse($this->user->isAbleTo('edit-post'));
+    }
+
+    public function test_laravels_can_answers_entrust_permissions_through_the_gate(): void
     {
         $this->assertTrue($this->user->can('create-post'));
-        $this->assertTrue($this->user->isAbleTo('create-post'));
         $this->assertFalse($this->user->can('edit-post'));
+        $this->assertTrue($this->user->can('*-users'));
+        $this->assertTrue($this->user->canAny(['edit-post', 'create-post']));
+        $this->assertFalse($this->user->can(['edit-post', 'create-post']));
+    }
+
+    public function test_laravels_can_still_uses_gate_definitions_and_arguments(): void
+    {
+        Gate::define('update-post', fn (User $user, Post $post) => $user->owns($post));
+
+        $this->assertTrue($this->user->can('update-post', new Post(['user_id' => $this->user->id])));
+        $this->assertFalse($this->user->can('update-post', new Post(['user_id' => $this->user->id + 1])));
     }
 
     public function test_ability(): void
@@ -158,12 +175,27 @@ class UserTraitTest extends DatabaseTestCase
         $this->assertFalse($this->user->hasRole('editor'));
     }
 
-    public function test_roles_are_cached_under_the_configured_expiration_time(): void
+    public function test_roles_are_cached_per_user(): void
+    {
+        $other = $this->makeUser('John');
+        $other->attachRole($this->editor);
+
+        $this->user->hasRole('admin');
+        $other->hasRole('editor');
+
+        $this->assertSame('entrust:users:'.$this->user->id.':roles', $this->user->rolesCacheKey());
+        $this->assertTrue(Cache::has($this->user->rolesCacheKey()));
+        $this->assertTrue(Cache::has($other->rolesCacheKey()));
+
+        // Changing one user's roles leaves the other user's cache alone.
+        $this->user->attachRole($this->editor);
+        $this->assertFalse(Cache::has($this->user->rolesCacheKey()));
+        $this->assertTrue(Cache::has($other->rolesCacheKey()));
+    }
+
+    public function test_roles_are_cached_until_flushed(): void
     {
         $this->user->hasRole('admin');
-        $key = 'entrust_roles_for_user_'.$this->user->id;
-
-        $this->assertTrue(Cache::tags('role_user')->has($key));
 
         // A change that bypasses the package is not seen until the cache is flushed.
         DB::table('role_user')->delete();
@@ -179,7 +211,7 @@ class UserTraitTest extends DatabaseTestCase
 
         $this->user->hasRole('admin');
 
-        $this->assertFalse(Cache::tags('role_user')->has('entrust_roles_for_user_'.$this->user->id));
+        $this->assertFalse(Cache::has($this->user->rolesCacheKey()));
     }
 
     public function test_all_permissions(): void
