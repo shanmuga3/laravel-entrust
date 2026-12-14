@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented in this file. The project follows [semantic versioning](https://semver.org).
 
+## [7.1.0] - 2026-12-14
+
+### Added
+
+- `$user->getRoles()` returns the names of the user's roles. It returned `null` before.
+- `$user->syncRoles($roles)` sets the user's roles to exactly the given roles (models, ids or arrays with an `id` key) and flushes the cached roles. Called without arguments it still only flushes the cache.
+- `LaravelEntrust::user($guard)` takes an optional guard name.
+- `Shanmuga\LaravelEntrust\LaravelEntrust` can be resolved from the container by class name.
+- `EntrustRole` implements `LaravelEntrustRoleInterface`.
+
+### Changed
+
+- When `entrust.middleware.handling` is `redirect`, requests that expect JSON get the `abort` response (403 by default) instead of a redirect.
+- `composer.json` declares the Illuminate components the package uses (auth, cache, console, contracts, database, http, routing, view) instead of only `illuminate/support`.
+- The middleware is always registered with `aliasMiddleware()`.
+- Config comments and command messages no longer refer to Laratrust, and the `migrationSuffix` comment describes the setting.
+
+### Removed
+
+- The empty `src/Routes/web.php` file and the `loadRoutesFrom()` call that loaded it.
+- The deprecated `$defer` property and an incorrect container alias in the service provider.
+
 ## [7.0.1] - 2026-12-14
 
 ### Fixed

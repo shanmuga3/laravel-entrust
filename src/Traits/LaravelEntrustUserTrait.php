@@ -96,13 +96,13 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Not implemented yet: always returns null.
+     * Get the names of the user's roles.
      *
-     * @return null
+     * @return array<int, string>
      */
     public function getRoles()
     {
-        return null;
+        return $this->cachedRoles()->pluck('name')->all();
     }
 
     /**
@@ -285,15 +285,7 @@ trait LaravelEntrustUserTrait
      */
     public function attachRole($role)
     {
-        if (is_object($role)) {
-            $role = $role->getKey();
-        }
-
-        if (is_array($role)) {
-            $role = $role['id'];
-        }
-
-        $this->roles()->attach($role);
+        $this->roles()->attach($this->getRoleId($role));
         $this->flushCache();
 
         return $this;
@@ -307,15 +299,7 @@ trait LaravelEntrustUserTrait
      */
     public function detachRole($role)
     {
-        if (is_object($role)) {
-            $role = $role->getKey();
-        }
-
-        if (is_array($role)) {
-            $role = $role['id'];
-        }
-
-        $this->roles()->detach($role);
+        $this->roles()->detach($this->getRoleId($role));
         $this->flushCache();
 
         return $this;
@@ -356,15 +340,47 @@ trait LaravelEntrustUserTrait
     }
 
     /**
-     * Flush the cached roles. Despite its name, it does not change the user's roles.
+     * Sync the user's roles to exactly the given roles, then flush the cached roles.
      *
+     * Called without arguments it only flushes the cached roles, as in 7.0.
+     *
+     * @param  iterable|null  $roles  Role models, arrays with an 'id' key, or ids.
      * @return static
      */
-    public function syncRoles()
+    public function syncRoles($roles = null)
     {
+        if ($roles !== null) {
+            $ids = [];
+
+            foreach ($roles as $role) {
+                $ids[] = $this->getRoleId($role);
+            }
+
+            $this->roles()->sync($ids);
+        }
+
         $this->flushCache();
 
         return $this;
+    }
+
+    /**
+     * Resolve the id of a role given as a model, an array with an 'id' key, or an id.
+     *
+     * @param  mixed  $role
+     * @return mixed
+     */
+    protected function getRoleId($role)
+    {
+        if (is_object($role)) {
+            return $role->getKey();
+        }
+
+        if (is_array($role)) {
+            return $role['id'];
+        }
+
+        return $role;
     }
 
     /**

@@ -3,11 +3,16 @@
 namespace Shanmuga\LaravelEntrust\Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
+use Shanmuga\LaravelEntrust\Contracts\LaravelEntrustPermissionInterface;
+use Shanmuga\LaravelEntrust\Contracts\LaravelEntrustRoleInterface;
 use Shanmuga\LaravelEntrust\Facades\LaravelEntrustFacade;
 use Shanmuga\LaravelEntrust\LaravelEntrust;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustAbility;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustPermission;
 use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustRole;
+use Shanmuga\LaravelEntrust\Tests\Fakes\FakeUser;
+use Shanmuga\LaravelEntrust\Tests\Models\Permission;
+use Shanmuga\LaravelEntrust\Tests\Models\Role;
 use Shanmuga\LaravelEntrust\Tests\TestCase;
 
 class ServiceProviderTest extends TestCase
@@ -41,6 +46,27 @@ class ServiceProviderTest extends TestCase
     public function test_the_facade_resolves_the_laravel_entrust_service(): void
     {
         $this->assertInstanceOf(LaravelEntrust::class, LaravelEntrustFacade::getFacadeRoot());
+    }
+
+    public function test_the_service_can_be_resolved_by_class_name(): void
+    {
+        $this->assertInstanceOf(LaravelEntrust::class, $this->app->make(LaravelEntrust::class));
+    }
+
+    public function test_the_role_model_implements_the_role_contract(): void
+    {
+        $this->assertInstanceOf(LaravelEntrustRoleInterface::class, new Role);
+        $this->assertInstanceOf(LaravelEntrustPermissionInterface::class, new Permission);
+    }
+
+    public function test_the_facade_returns_the_user_of_a_given_guard(): void
+    {
+        config(['auth.guards.api' => ['driver' => 'session', 'provider' => 'users']]);
+        $user = new FakeUser(['admin']);
+        $this->actingAs($user, 'api');
+
+        $this->assertSame($user, LaravelEntrustFacade::user('api'));
+        $this->assertNull(LaravelEntrustFacade::user('web'));
     }
 
     public function test_the_facade_returns_false_for_guests(): void

@@ -74,13 +74,16 @@ class LaravelEntrustMiddleware
     protected function unauthorized()
     {
         $handling = Config::get('entrust.middleware.handling');
-        $handler = Config::get("entrust.middleware.handlers.{$handling}");
 
-        if ($handling == 'abort') {
+        // Requests that expect JSON get the abort response even when redirecting is configured.
+        if ($handling == 'abort' || App::make('request')->expectsJson()) {
+            $handler = Config::get('entrust.middleware.handlers.abort', []);
             $defaultMessage = 'User does not have any of the necessary access rights.';
 
-            return App::abort($handler['code'], $handler['message'] ?? $defaultMessage);
+            return App::abort($handler['code'] ?? 403, $handler['message'] ?? $defaultMessage);
         }
+
+        $handler = Config::get("entrust.middleware.handlers.{$handling}");
 
         $redirect = Redirect::to($handler['url']);
         if (! empty($handler['message']['content'])) {

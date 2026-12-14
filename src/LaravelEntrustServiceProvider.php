@@ -21,13 +21,6 @@ use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustRole;
 class LaravelEntrustServiceProvider extends ServiceProvider
 {
     /**
-     * Indicates if loading of the provider is deferred.
-     *
-     * @var bool
-     */
-    protected $defer = false;
-
-    /**
      * The middlewares to be registered.
      *
      * @var array
@@ -51,8 +44,6 @@ class LaravelEntrustServiceProvider extends ServiceProvider
         ], 'LaravelEntrust');
 
         $this->loadViewsFrom(__DIR__.'/resources/views', 'laravel-entrust');
-
-        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
 
         $this->callAfterResolving('blade.compiler', function ($blade) {
             $this->registerBladeDirectives($blade);
@@ -89,7 +80,7 @@ class LaravelEntrustServiceProvider extends ServiceProvider
             return new LaravelEntrust($app);
         });
 
-        $this->app->alias('LaravelEntrust', 'Shanmuga\LaravelEntrust\Facades\LaravelEntrustFacade');
+        $this->app->alias('laravel_entrust', LaravelEntrust::class);
     }
 
     /**
@@ -159,16 +150,8 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
         $router = $this->app['router'];
 
-        if (method_exists($router, 'middleware')) {
-            $registerMethod = 'middleware';
-        } elseif (method_exists($router, 'aliasMiddleware')) {
-            $registerMethod = 'aliasMiddleware';
-        } else {
-            return;
-        }
-
         foreach ($this->middlewares as $key => $class) {
-            $router->$registerMethod($key, $class);
+            $router->aliasMiddleware($key, $class);
         }
     }
 }

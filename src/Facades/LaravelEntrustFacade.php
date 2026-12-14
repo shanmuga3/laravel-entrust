@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool hasRole(string $role, bool $requireAll = false)
  * @method static bool hasRoleAndOwns(string|array $role, Object $thing, array $options = [])
  * @method static bool owns(Object $thing, string|null $foreignKeyName = null)
- * @method static \Illuminate\Contracts\Auth\Authenticatable|null user()
+ * @method static \Illuminate\Contracts\Auth\Authenticatable|null user(string|null $guard = null)
  */
 class LaravelEntrustFacade extends Facade
 {

@@ -135,10 +135,11 @@ class LaravelEntrust
     /**
      * Get the currently authenticated user or null.
      *
+     * @param  string|null  $guard  The guard to use; the default guard when null.
      * @return Authenticatable|null
      */
-    public function user()
+    public function user($guard = null)
     {
-        return $this->app['auth']->user();
+        return $this->app['auth']->guard($guard)->user();
     }
 }

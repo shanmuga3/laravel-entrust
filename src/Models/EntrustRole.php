@@ -14,9 +14,10 @@ namespace Shanmuga\LaravelEntrust\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
+use Shanmuga\LaravelEntrust\Contracts\LaravelEntrustRoleInterface;
 use Shanmuga\LaravelEntrust\Traits\LaravelEntrustRoleTrait;
 
-class EntrustRole extends Model
+class EntrustRole extends Model implements LaravelEntrustRoleInterface
 {
     use LaravelEntrustRoleTrait;
 

@@ -12,11 +12,9 @@ return [
     | Migration Suffix
     |--------------------------------------------------------------------------
     |
-    | This is the array that contains the information of the user models.
-    | This information is used in the add-trait command, and for the roles and
-    | permissions relationships with the possible user models.
-    |
-    | The key in the array is the name of the relationship inside the roles and permissions.
+    | The suffix of the migration file created by laravel-entrust:migration,
+    | for example 2026_01_01_000000_laravel_entrust_setup_tables.php.
+    | It is also used to detect a migration that already exists.
     |
     */
     'migrationSuffix' => 'laravel_entrust_setup_tables',
@@ -90,10 +88,10 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Laratrust Foreign Keys
+    | Laravel Entrust Foreign Keys
     |--------------------------------------------------------------------------
     |
-    | These are the foreign keys used by laratrust in the intermediate tables.
+    | These are the foreign keys used by Laravel Entrust in the pivot tables.
     |
     */
     'foreign_keys' => [
@@ -127,7 +125,7 @@ return [
     */
     'middleware' => [
         /**
-         * Define if the laratrust middleware are registered automatically in the service provider
+         * Register the role, permission and ability middleware aliases automatically
          */
         'register' => true,
 

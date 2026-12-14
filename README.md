@@ -229,6 +229,8 @@ class Role extends EntrustRole
 
 `EntrustRole` uses `LaravelEntrustRoleTrait` and `EntrustPermission` uses `LaravelEntrustPermissionTrait`, and both read their table name from the config. If you prefer your own base model, use those traits directly.
 
+`EntrustRole` implements `Shanmuga\LaravelEntrust\Contracts\LaravelEntrustRoleInterface` and `EntrustPermission` implements `LaravelEntrustPermissionInterface`. You can also mark your user model with `LaravelEntrustUserInterface`, which the user trait satisfies.
+
 ## Database schema
 
 The generated migration creates:
@@ -277,6 +279,8 @@ $user->attachRole($admin);                        // a Role model, an array with
 $user->attachRoles([$admin, $editor]);
 $user->detachRole($admin);
 $user->detachRoles();                             // no argument: detach all
+$user->syncRoles([$admin, $editor]);              // exactly these roles; [] removes all
+$user->getRoles();                                // ['admin', 'editor']
 
 // Or use the relationships directly
 $user->roles()->attach($admin->id);
@@ -408,7 +412,8 @@ LaravelEntrust::ability('admin,owner', 'create-post', ['validate_all' => true]);
 LaravelEntrust::owns($post);
 LaravelEntrust::hasRoleAndOwns('editor', $post);
 LaravelEntrust::canAndOwns('edit-post', $post);
-LaravelEntrust::user();   // the authenticated user, or null
+LaravelEntrust::user();        // the authenticated user on the default guard, or null
+LaravelEntrust::user('api');   // the authenticated user on the api guard
 ```
 
 These are equivalent to calling the same methods on `Auth::user()` (`can()` calls `hasPermission()`).
@@ -482,7 +487,7 @@ It also takes an optional guard and a `validate_all` flag. With `true`, the user
 Route::middleware('ability:admin|owner,create-post|edit-user,api,true')->group(/* ... */);
 ```
 
-If the check fails (or no user is logged in on the guard), the request is handled according to `entrust.middleware.handling`: `abort` returns the configured status code and message; `redirect` redirects to the configured URL and flashes the configured message to the session.
+If the check fails (or no user is logged in on the guard), the request is handled according to `entrust.middleware.handling`: `abort` returns the configured status code and message; `redirect` redirects to the configured URL and flashes the configured message to the session. Requests that expect JSON always get the `abort` response, even when `redirect` is configured.
 
 If you set `register` to `false`, register the middleware yourself in `bootstrap/app.php`:
 
@@ -506,7 +511,7 @@ The cache is flushed automatically when:
 - a role's permissions change through `attachPermission(s)`, `detachPermission(s)` or `syncPermissions()`;
 - a user, role or permission is deleted, or a user is saved or restored.
 
-If you change the pivot tables another way (for example `$user->roles()->attach()` or a query), call `$user->syncRoles()` to flush the cached roles. Despite its name, it doesn't change the user's roles.
+If you change the pivot tables another way (for example `$user->roles()->attach()` or a query), call `$user->syncRoles()` with no arguments to flush the cached roles without changing them.
 
 ## Deleting and soft deleting
 

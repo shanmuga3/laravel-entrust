@@ -117,6 +117,27 @@ class UserTraitTest extends DatabaseTestCase
         );
     }
 
+    public function test_get_roles_returns_the_role_names(): void
+    {
+        $this->user->attachRole($this->editor);
+
+        $this->assertEqualsCanonicalizing(['admin', 'editor'], $this->user->getRoles());
+    }
+
+    public function test_sync_roles_replaces_the_roles(): void
+    {
+        $owner = Role::create(['name' => 'owner']);
+        $this->assertTrue($this->user->hasRole('admin'));
+
+        $this->user->syncRoles([$this->editor, $owner->id, ['id' => $owner->id]]);
+
+        $this->assertEqualsCanonicalizing(['editor', 'owner'], $this->user->getRoles());
+        $this->assertFalse($this->user->hasRole('admin'));
+
+        $this->user->syncRoles([]);
+        $this->assertSame([], $this->user->getRoles());
+    }
+
     public function test_attach_and_detach_roles(): void
     {
         $this->user->attachRoles([$this->editor]);

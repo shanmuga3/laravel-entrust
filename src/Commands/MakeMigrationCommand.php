@@ -120,9 +120,9 @@ class MakeMigrationCommand extends Command
     protected function getExistingMigrationsWarning(array $existingMigrations)
     {
         if (count($existingMigrations) > 1) {
-            $base = "Laratrust migrations already exist.\nFollowing files were found: ";
+            $base = "Laravel Entrust migrations already exist.\nFollowing files were found: ";
         } else {
-            $base = "Laratrust migration already exists.\nFollowing file was found: ";
+            $base = "Laravel Entrust migration already exists.\nFollowing file was found: ";
         }
 
         return $base.array_reduce($existingMigrations, function ($carry, $fileName) {

@@ -36,7 +36,7 @@ interface LaravelEntrustRoleInterface
      * Save the inputted permissions.
      *
      * @param  mixed  $permissions
-     * @return array
+     * @return static
      */
     public function syncPermissions($permissions);
 
@@ -44,7 +44,7 @@ interface LaravelEntrustRoleInterface
      * Attach permission to current role.
      *
      * @param  object|array  $permission
-     * @return void
+     * @return static
      */
     public function attachPermission($permission);
 
@@ -52,7 +52,7 @@ interface LaravelEntrustRoleInterface
      * Detach permission from current role.
      *
      * @param  object|array  $permission
-     * @return void
+     * @return static
      */
     public function detachPermission($permission);
 
@@ -60,7 +60,7 @@ interface LaravelEntrustRoleInterface
      * Attach multiple permissions to current role.
      *
      * @param  mixed  $permissions
-     * @return void
+     * @return static
      */
     public function attachPermissions($permissions);
 
@@ -68,7 +68,7 @@ interface LaravelEntrustRoleInterface
      * Detach multiple permissions from current role
      *
      * @param  mixed  $permissions
-     * @return void
+     * @return static
      */
     public function detachPermissions($permissions);
 }

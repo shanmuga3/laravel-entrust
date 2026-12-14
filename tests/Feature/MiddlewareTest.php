@@ -129,4 +129,14 @@ class MiddlewareTest extends TestCase
             ->assertRedirect('/home')
             ->assertSessionHas('error', 'Denied');
     }
+
+    public function test_json_requests_get_a_403_instead_of_a_redirect(): void
+    {
+        config(['entrust.middleware.handling' => 'redirect']);
+        $this->actingAs(new FakeUser(['editor']));
+
+        $this->getJson($this->route('role:admin'))
+            ->assertForbidden()
+            ->assertJson(['message' => config('entrust.middleware.handlers.abort.message')]);
+    }
 }
