@@ -156,7 +156,7 @@ return [
 ];
 ```
 
-When `defaults.guard` is an array, the `role` and `permission` middleware pass if **any** of the guards has an authenticated user that satisfies the check.
+When `defaults.guard` is an array, the `role`, `permission` and `ability` middleware pass if **any** of the guards has an authenticated user that satisfies the check.
 
 ### entrust_seeder.php
 
@@ -439,6 +439,12 @@ The `ability` middleware takes roles and permissions, each `|`-separated, and pa
 
 ```php
 Route::middleware('ability:admin|owner,create-post|edit-user')->group(/* ... */);
+```
+
+It also takes an optional guard and a `validate_all` flag. With `true`, the user needs every listed role and every listed permission:
+
+```php
+Route::middleware('ability:admin|owner,create-post|edit-user,api,true')->group(/* ... */);
 ```
 
 If the check fails (or no user is logged in on the guard), the request is handled according to `entrust.middleware.handling`: `abort` returns the configured status code and message; `redirect` redirects to the configured URL and flashes the configured message to the session.

@@ -13,20 +13,23 @@
 namespace Shanmuga\LaravelEntrust\Middleware;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Config;
 
 class LaravelEntrustAbility extends LaravelEntrustMiddleware
 {
     /**
      * Handle an incoming request.
      *
+     * Usage: ability:role1|role2,permission1|permission2[,guard[,validateAll]]
+     *
      * @param \Illuminate\Http\Request $request
      * @param \Closure $next
-     * @param $roles
-     * @param $permissions
-     * @param Array|null $options
+     * @param string|array $roles
+     * @param string|array $permissions
+     * @param mixed ...$options  [0] guard name, [1] validate all (true|false)
      * @return mixed
      */
-    public function handle($request, \Closure $next, $roles, $permissions, $options = null)
+    public function handle($request, \Closure $next, $roles, $permissions, ...$options)
     {
         if (!is_array($roles)) {
             $roles = explode(self::DELIMITER, $roles);
@@ -36,17 +39,21 @@ class LaravelEntrustAbility extends LaravelEntrustMiddleware
             $permissions = explode(self::DELIMITER, $permissions);
         }
 
-        $guard = (is_array($options) && isset($options[0])) ? $options[0] : Config::get('entrust.defaults.guard');
-        $validateAll = (is_array($options) && isset($options[1])) ? $options[1] : false;
+        $guard = !empty($options[0]) ? $options[0] : Config::get('entrust.defaults.guard');
+        $validateAll = $options[1] ?? false;
 
         if (!is_bool($validateAll)) {
             $validateAll = filter_var($validateAll, FILTER_VALIDATE_BOOLEAN);
         }
 
-        if (Auth::guard($guard)->guest() || !Auth::guard($guard)->user()->ability($roles, $permissions, [ 'validate_all' => $validateAll ])) {
-            return $this->unauthorized();
+        foreach ((array) $guard as $one) {
+            $auth = Auth::guard($one);
+
+            if (!$auth->guest() && $auth->user()->ability($roles, $permissions, ['validate_all' => $validateAll])) {
+                return $next($request);
+            }
         }
 
-        return $next($request);
+        return $this->unauthorized();
     }
 }
