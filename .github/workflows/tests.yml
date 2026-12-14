@@ -41,7 +41,7 @@ jobs:
             php: '8.2'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -51,6 +51,11 @@ jobs:
 
       - name: Install dependencies
         run: |
+          # Laravel 10 and 11 are end of life and every release has open security
+          # advisories, which Composer 2.9+ refuses to install. Allow them for testing.
+          composer config audit.block-insecure false
+          # Pint and Larastan run in the static-analysis job; newer Pint needs PHP 8.3+.
+          composer remove laravel/pint larastan/larastan --dev --no-update
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
           composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
 
@@ -62,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: shivammathur/setup-php@v2
         with:
