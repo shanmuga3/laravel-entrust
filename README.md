@@ -1,8 +1,8 @@
 # Laravel Entrust
 
-Role-based permissions (ACL) for Laravel. Supports **Laravel 12 and 13** on **PHP 8.2+**.
+Role-based permissions (ACL) for Laravel. Supports **Laravel 13** on **PHP 8.3+**. For Laravel 12, use version 8.x.
 
-Upgrading from 7.x? Read [UPGRADE.md](UPGRADE.md).
+From 13.0 on, the package's major version matches the Laravel version it supports. Upgrading from 7.x or 8.x? Read [UPGRADE.md](UPGRADE.md).
 
 Users get roles, roles get permissions, and you check either one from models, a facade, Blade directives or route middleware.
 
@@ -10,6 +10,7 @@ Users get roles, roles get permissions, and you check either one from models, a 
 
 | Laravel        | Laravel Entrust |
 | :------------- | :-------------- |
+| 13.x           | 13.x            |
 | 12.x – 13.x    | 8.x             |
 | 10.x – 13.x    | 7.x             |
 | 10.x – 12.x    | 6.x             |

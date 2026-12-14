@@ -2,27 +2,18 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, '*.x']
   pull_request:
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    name: PHP ${{ matrix.php }} - Laravel 13
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
-        laravel: ['12.*', '13.*']
-        include:
-          - laravel: '12.*'
-            testbench: '10.*'
-          - laravel: '13.*'
-            testbench: '11.*'
-        exclude:
-          - laravel: '13.*'
-            php: '8.2'
+        php: ['8.3', '8.4', '8.5']
 
     steps:
       - uses: actions/checkout@v5
@@ -34,11 +25,7 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: |
-          # Pint and Larastan run in the static-analysis job; newer Pint needs PHP 8.3+.
-          composer remove laravel/pint larastan/larastan --dev --no-update
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
-          composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress
 
       - name: Run tests
         run: vendor/bin/phpunit

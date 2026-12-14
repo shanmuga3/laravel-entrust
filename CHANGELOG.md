@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. The project follows [semantic versioning](https://semver.org).
 
+## [13.0.0] - 2026-12-14
+
+The package's major version now matches the Laravel version it supports. The code and API are the same as 8.0.0.
+
+### Changed
+
+- Requires Laravel 13 and PHP 8.3 or newer. Laravel 12 is supported by 8.x.
+
 ## [8.0.0] - 2026-12-14
 
 Read [UPGRADE.md](UPGRADE.md) before upgrading.

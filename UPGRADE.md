@@ -1,5 +1,19 @@
 # Upgrade guide
 
+## From 8.x to 13.0
+
+13.0 has the same code and API as 8.0. Only the requirements change: it supports Laravel 13 only and needs PHP 8.3 or newer. From now on the package's major version follows Laravel's: 13.x for Laravel 13, 14.x for Laravel 14.
+
+On Laravel 13:
+
+```bash
+composer require shanmuga/laravel-entrust:^13.0
+```
+
+On Laravel 12, stay on 8.x (the `8.x` branch).
+
+Coming from 7.x, follow the 7.x to 8.0 steps below as well.
+
 ## From 7.x to 8.0
 
 8.0 drops old Laravel versions, adds types everywhere, and changes how `can()`, the seeder, the migration and the cache work. Most applications need only steps 1 and 2. Read the rest if you override package methods, call the seeder in production, or depend on the cache tags.
