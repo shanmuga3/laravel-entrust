@@ -55,7 +55,6 @@ class Helper
      *
      * @param  string  $tag
      * @param  string  $key
-     * @param  \Closure  $callback
      * @return mixed
      */
     public static function remember($tag, $key, Closure $callback)

@@ -12,20 +12,21 @@
 
 namespace Shanmuga\LaravelEntrust\Middleware;
 
+use Illuminate\Http\Request;
+
 class LaravelEntrustPermission extends LaravelEntrustMiddleware
 {
     /**
      * Handle incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
+     * @param  Request  $request
      * @param  string|array  $permissions
      * @param  string  ...$options
      * @return mixed
      */
     public function handle($request, \Closure $next, $permissions, ...$options)
     {
-        if (!$this->authorization('permissions', $permissions,$options)) {
+        if (! $this->authorization('permissions', $permissions, $options)) {
             return $this->unauthorized();
         }
 

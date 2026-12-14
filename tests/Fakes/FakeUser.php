@@ -11,9 +11,7 @@ class FakeUser implements Authenticatable
 {
     public array $lastAbilityOptions = [];
 
-    public function __construct(public array $roles = [], public array $permissions = [], public int $id = 1)
-    {
-    }
+    public function __construct(public array $roles = [], public array $permissions = [], public int $id = 1) {}
 
     public function hasRole($roles, $requireAll = false)
     {
@@ -70,9 +68,7 @@ class FakeUser implements Authenticatable
         return null;
     }
 
-    public function setRememberToken($value)
-    {
-    }
+    public function setRememberToken($value) {}
 
     public function getRememberTokenName()
     {

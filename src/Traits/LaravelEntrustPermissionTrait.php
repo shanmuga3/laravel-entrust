@@ -12,6 +12,7 @@
 
 namespace Shanmuga\LaravelEntrust\Traits;
 
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Config;
 use Shanmuga\LaravelEntrust\Helpers\Helper;
 
@@ -40,7 +41,7 @@ trait LaravelEntrustPermissionTrait
     /**
      * Many-to-Many relations with role model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function roles()
     {

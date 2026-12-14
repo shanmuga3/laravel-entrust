@@ -13,6 +13,10 @@
 namespace Shanmuga\LaravelEntrust;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Compilers\BladeCompiler;
+use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustAbility;
+use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustPermission;
+use Shanmuga\LaravelEntrust\Middleware\LaravelEntrustRole;
 
 class LaravelEntrustServiceProvider extends ServiceProvider
 {
@@ -29,9 +33,9 @@ class LaravelEntrustServiceProvider extends ServiceProvider
      * @var array
      */
     protected $middlewares = [
-        'role'          => \Shanmuga\LaravelEntrust\Middleware\LaravelEntrustRole::class,
-        'permission'    => \Shanmuga\LaravelEntrust\Middleware\LaravelEntrustPermission::class,
-        'ability'       => \Shanmuga\LaravelEntrust\Middleware\LaravelEntrustAbility::class,
+        'role' => LaravelEntrustRole::class,
+        'permission' => LaravelEntrustPermission::class,
+        'ability' => LaravelEntrustAbility::class,
     ];
 
     /**
@@ -44,7 +48,7 @@ class LaravelEntrustServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/config/entrust.php' => config_path('entrust.php'),
             __DIR__.'/config/entrust_seeder.php' => config_path('entrust_seeder.php'),
-        ],'LaravelEntrust');
+        ], 'LaravelEntrust');
 
         $this->loadViewsFrom(__DIR__.'/resources/views', 'laravel-entrust');
 
@@ -91,7 +95,7 @@ class LaravelEntrustServiceProvider extends ServiceProvider
     /**
      * Register the blade directives
      *
-     * @param  \Illuminate\View\Compilers\BladeCompiler  $blade
+     * @param  BladeCompiler  $blade
      * @return void
      */
     protected function registerBladeDirectives($blade)
@@ -107,12 +111,12 @@ class LaravelEntrustServiceProvider extends ServiceProvider
             return "<?php elseif ({$facade}::hasRole({$expression})) : ?>";
         });
 
-        $blade->directive('elserole', function() {
-            return "<?php else: ?>";
+        $blade->directive('elserole', function () {
+            return '<?php else: ?>';
         });
 
-        $blade->directive('endrole', function($expression) {
-            return "<?php endif; // LaravelEntrust::hasRole ?>";
+        $blade->directive('endrole', function ($expression) {
+            return '<?php endif; // LaravelEntrust::hasRole ?>';
         });
 
         // Call to LaravelEntrust::can
@@ -124,12 +128,12 @@ class LaravelEntrustServiceProvider extends ServiceProvider
             return "<?php elseif ({$facade}::can({$expression})) : ?>";
         });
 
-        $blade->directive('elsepermission', function() {
-            return "<?php else: ?>";
+        $blade->directive('elsepermission', function () {
+            return '<?php else: ?>';
         });
 
-        $blade->directive('endpermission', function($expression) {
-            return "<?php endif; // LaravelEntrust::can ?>";
+        $blade->directive('endpermission', function ($expression) {
+            return '<?php endif; // LaravelEntrust::can ?>';
         });
 
         // Call to LaravelEntrust::ability
@@ -137,8 +141,8 @@ class LaravelEntrustServiceProvider extends ServiceProvider
             return "<?php if ({$facade}::ability({$expression})) : ?>";
         });
 
-        $blade->directive('endability', function($expression) {
-            return "<?php endif; // LaravelEntrust::ability ?>";
+        $blade->directive('endability', function ($expression) {
+            return '<?php endif; // LaravelEntrust::ability ?>';
         });
     }
 
@@ -149,7 +153,7 @@ class LaravelEntrustServiceProvider extends ServiceProvider
      */
     protected function registerMiddlewares()
     {
-        if (!$this->app['config']->get('entrust.middleware.register')) {
+        if (! $this->app['config']->get('entrust.middleware.register')) {
             return;
         }
 
@@ -157,11 +161,9 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
         if (method_exists($router, 'middleware')) {
             $registerMethod = 'middleware';
-        }
-        else if (method_exists($router, 'aliasMiddleware')) {
+        } elseif (method_exists($router, 'aliasMiddleware')) {
             $registerMethod = 'aliasMiddleware';
-        }
-        else {
+        } else {
             return;
         }
 

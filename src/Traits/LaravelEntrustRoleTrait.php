@@ -12,7 +12,9 @@
 
 namespace Shanmuga\LaravelEntrust\Traits;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -23,7 +25,7 @@ trait LaravelEntrustRoleTrait
     /**
      * Get the role's permissions, cached when the cache store supports tags.
      *
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function cachedPermissions()
     {
@@ -74,7 +76,7 @@ trait LaravelEntrustRoleTrait
     /**
      * Many-to-Many relations with the user model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function users()
     {
@@ -89,7 +91,7 @@ trait LaravelEntrustRoleTrait
     /**
      * Many-to-Many relations with the permission model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function permissions()
     {
@@ -166,7 +168,7 @@ trait LaravelEntrustRoleTrait
     /**
      * Attach permission to current role.
      *
-     * @param  \Illuminate\Database\Eloquent\Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @param  Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
      * @return $this
      */
     public function attachPermission($permission)
@@ -180,7 +182,7 @@ trait LaravelEntrustRoleTrait
     /**
      * Detach permission from current role.
      *
-     * @param  \Illuminate\Database\Eloquent\Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @param  Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
      * @return $this
      */
     public function detachPermission($permission)
@@ -231,7 +233,7 @@ trait LaravelEntrustRoleTrait
      * @param  mixed  $permission
      * @return int|string
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function getPermissionId($permission)
     {

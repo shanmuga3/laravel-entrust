@@ -13,7 +13,6 @@
 namespace Shanmuga\LaravelEntrust\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Config;
 
 class SetupCommand extends Command
 {
@@ -38,9 +37,9 @@ class SetupCommand extends Command
      */
     protected $calls = [
         'laravel-entrust:migration' => 'Creating migration...',
-        'laravel-entrust:seeder'    => 'Creating Seeds...',
-        'laravel-entrust:role'      => 'Creating Roles Model...',
-        'laravel-entrust:permission'=> 'Creating Permission Model...',
+        'laravel-entrust:seeder' => 'Creating Seeds...',
+        'laravel-entrust:role' => 'Creating Roles Model...',
+        'laravel-entrust:permission' => 'Creating Permission Model...',
     ];
 
     /**

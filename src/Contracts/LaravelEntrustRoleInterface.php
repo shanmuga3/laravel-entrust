@@ -12,20 +12,22 @@
 
 namespace Shanmuga\LaravelEntrust\Contracts;
 
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
 interface LaravelEntrustRoleInterface
 {
     /**
      * Many-to-Many relations with the permission model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function permissions();
 
     /**
      * Checks if the role has a permission by its name.
      *
-     * @param  string|array  $permission       Permission name or array of permission names.
-     * @param  bool  $requireAll       All permissions in the array are required.
+     * @param  string|array  $permission  Permission name or array of permission names.
+     * @param  bool  $requireAll  All permissions in the array are required.
      * @return bool
      */
     public function hasPermission($permission, $requireAll);

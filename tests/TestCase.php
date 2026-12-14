@@ -3,6 +3,7 @@
 namespace Shanmuga\LaravelEntrust\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
+use Shanmuga\LaravelEntrust\Facades\LaravelEntrustFacade;
 use Shanmuga\LaravelEntrust\LaravelEntrustServiceProvider;
 use Shanmuga\LaravelEntrust\Tests\Models\Permission;
 use Shanmuga\LaravelEntrust\Tests\Models\Role;
@@ -17,7 +18,7 @@ abstract class TestCase extends Orchestra
 
     protected function getPackageAliases($app)
     {
-        return ['LaravelEntrust' => \Shanmuga\LaravelEntrust\Facades\LaravelEntrustFacade::class];
+        return ['LaravelEntrust' => LaravelEntrustFacade::class];
     }
 
     protected function defineEnvironment($app)

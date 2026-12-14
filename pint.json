@@ -1,6 +1,7 @@
 {
     "preset": "laravel",
     "rules": {
-        "phpdoc_no_package": false
+        "phpdoc_no_package": false,
+        "phpdoc_separation": false
     }
 }

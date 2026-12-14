@@ -12,15 +12,14 @@
 
 namespace Shanmuga\LaravelEntrust\Models;
 
-use Illuminate\Support\Facades\Config;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Config;
 use Shanmuga\LaravelEntrust\Traits\LaravelEntrustRoleTrait;
-use Shanmuga\LaravelEntrust\Contracts\LaravelEntrustRoleInterface;
 
 class EntrustRole extends Model
 {
     use LaravelEntrustRoleTrait;
-    
+
     /**
      * The database table used by the model.
      *
@@ -38,7 +37,6 @@ class EntrustRole extends Model
     /**
      * Creates a new instance of the model.
      *
-     * @param  array  $attributes
      * @return void
      */
     public function __construct(array $attributes = [])

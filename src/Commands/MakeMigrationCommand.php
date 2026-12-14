@@ -46,7 +46,7 @@ class MakeMigrationCommand extends Command
      */
     public function handle()
     {
-        $this->info("Laravel Entrust Migration Creation.");
+        $this->info('Laravel Entrust Migration Creation.');
         $this->comment($this->generateMigrationMessage());
 
         $existingMigrations = $this->alreadyExistingMigrations();
@@ -57,17 +57,16 @@ class MakeMigrationCommand extends Command
             $defaultAnswer = false;
         }
 
-        if (! $this->confirm("Proceed with the migration creation?", $defaultAnswer)) {
+        if (! $this->confirm('Proceed with the migration creation?', $defaultAnswer)) {
             return;
         }
 
         if ($this->createMigration()) {
-            $this->info("Migration created successfully.");
-        }
-        else {
+            $this->info('Migration created successfully.');
+        } else {
             $this->error(
                 "Couldn't create migration.\n".
-                "Check the write permissions within the database/migrations directory."
+                'Check the write permissions within the database/migrations directory.'
             );
         }
     }
@@ -84,12 +83,13 @@ class MakeMigrationCommand extends Command
         $entrustClassName = Str::camel($migrationSuffix);
         $output = $this->laravel['view']
             ->make('laravel-entrust::migration')
-            ->with(['entrust' => Config::get('entrust'),'class' => ucfirst($entrustClassName)])
+            ->with(['entrust' => Config::get('entrust'), 'class' => ucfirst($entrustClassName)])
             ->render();
 
-        if (!file_exists($migrationPath) && $fs = fopen($migrationPath, 'x')) {
+        if (! file_exists($migrationPath) && $fs = fopen($migrationPath, 'x')) {
             fwrite($fs, $output);
             fclose($fs);
+
             return true;
         }
 
@@ -108,14 +108,13 @@ class MakeMigrationCommand extends Command
         $tables = collect(Config::get('entrust.tables'));
 
         return "A migration that creates {$tables->implode(', ')} "
-            . "tables will be created in database/migrations directory";
+            .'tables will be created in database/migrations directory';
     }
 
     /**
      * Build a warning regarding possible duplication
      * due to already existing migrations.
      *
-     * @param  array  $existingMigrations
      * @return string
      */
     protected function getExistingMigrationsWarning(array $existingMigrations)
@@ -126,8 +125,8 @@ class MakeMigrationCommand extends Command
             $base = "Laratrust migration already exists.\nFollowing file was found: ";
         }
 
-        return $base . array_reduce($existingMigrations, function ($carry, $fileName) {
-            return $carry . "\n - " . $fileName;
+        return $base.array_reduce($existingMigrations, function ($carry, $fileName) {
+            return $carry."\n - ".$fileName;
         });
     }
 
@@ -172,6 +171,7 @@ class MakeMigrationCommand extends Command
     protected function getMigrationSuffix()
     {
         $migrationSuffix = Config::get('entrust.migrationSuffix');
+
         return $migrationSuffix ?: $this->migrationSuffix;
     }
 }

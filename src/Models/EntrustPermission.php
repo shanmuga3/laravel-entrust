@@ -12,15 +12,15 @@
 
 namespace Shanmuga\LaravelEntrust\Models;
 
-use Illuminate\Support\Facades\Config;
 use Illuminate\Database\Eloquent\Model;
-use Shanmuga\LaravelEntrust\Traits\LaravelEntrustPermissionTrait;
+use Illuminate\Support\Facades\Config;
 use Shanmuga\LaravelEntrust\Contracts\LaravelEntrustPermissionInterface;
+use Shanmuga\LaravelEntrust\Traits\LaravelEntrustPermissionTrait;
 
 class EntrustPermission extends Model implements LaravelEntrustPermissionInterface
 {
     use LaravelEntrustPermissionTrait;
-    
+
     /**
      * The database table used by the model.
      *
@@ -38,7 +38,6 @@ class EntrustPermission extends Model implements LaravelEntrustPermissionInterfa
     /**
      * Creates a new instance of the model.
      *
-     * @param  array  $attributes
      * @return void
      */
     public function __construct(array $attributes = [])

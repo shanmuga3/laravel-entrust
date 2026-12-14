@@ -12,12 +12,14 @@
 
 namespace Shanmuga\LaravelEntrust\Contracts;
 
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
 interface LaravelEntrustPermissionInterface
 {
     /**
      * Many-to-Many relations with role model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function roles();
 }

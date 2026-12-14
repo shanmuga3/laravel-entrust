@@ -2,6 +2,7 @@
 
 namespace Shanmuga\LaravelEntrust\Tests\Database;
 
+use Database\Seeders\LaravelEntrustSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
 use Shanmuga\LaravelEntrust\Tests\DatabaseTestCase;
@@ -62,7 +63,7 @@ class SeederTest extends DatabaseTestCase
         $command->setLaravel($this->app);
         $command->setOutput(new OutputStyle(new ArrayInput([]), new BufferedOutput));
 
-        $seeder = new \Database\Seeders\LaravelEntrustSeeder;
+        $seeder = new LaravelEntrustSeeder;
         $seeder->setContainer($this->app)->setCommand($command);
         $seeder->__invoke();
     }

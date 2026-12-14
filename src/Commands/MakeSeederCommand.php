@@ -13,7 +13,6 @@
 namespace Shanmuga\LaravelEntrust\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 
 class MakeSeederCommand extends Command
@@ -40,17 +39,17 @@ class MakeSeederCommand extends Command
     public function handle()
     {
         if (file_exists($this->seederPath())) {
-            $this->warn("The LaravelEntrustSeeder file already exists. Delete the existing one if you want to create a new one.");
+            $this->warn('The LaravelEntrustSeeder file already exists. Delete the existing one if you want to create a new one.');
+
             return;
         }
 
         if ($this->createSeeder()) {
-            $this->info("LaravelEntrustSeeder successfully created!");
-        }
-        else {
+            $this->info('LaravelEntrustSeeder successfully created!');
+        } else {
             $this->error(
                 "Couldn't create seeder.\n".
-                "Check the write permissions within the database/seeds directory."
+                'Check the write permissions within the database/seeds directory.'
             );
         }
     }
@@ -75,9 +74,10 @@ class MakeSeederCommand extends Command
             ->render();
 
         $seederPath = $this->seederPath();
-        if (!file_exists($seederPath) && $fs = fopen($seederPath, 'x')) {
+        if (! file_exists($seederPath) && $fs = fopen($seederPath, 'x')) {
             fwrite($fs, $output);
             fclose($fs);
+
             return true;
         }
 
@@ -91,6 +91,6 @@ class MakeSeederCommand extends Command
      */
     private function seederPath()
     {
-        return database_path("seeders/LaravelEntrustSeeder.php");
+        return database_path('seeders/LaravelEntrustSeeder.php');
     }
 }
