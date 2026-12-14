@@ -4,11 +4,17 @@ All notable changes to this project are documented in this file. The project fol
 
 ## [13.0.0] - 2026-12-14
 
-The package's major version now matches the Laravel version it supports. The code and API are the same as 8.0.0.
+The first GitHub release since 7.0, and the release for Laravel 13. It includes every change from 7.0.1, 7.1.0 and 8.0.0 below: typed APIs, Laravel Gate integration, a cache key per user and per role, a seeder that is safe to run more than once, `syncRoles()` and `getRoles()`, and fixes to the `ability` middleware, `owns()`, role and permission caching and mass assignment. From now on the package's major version follows Laravel's.
+
+Read [UPGRADE.md](UPGRADE.md) before upgrading from 7.x.
 
 ### Changed
 
-- Requires Laravel 13 and PHP 8.3 or newer. Laravel 12 is supported by 8.x.
+- Requires Laravel 13 and PHP 8.3 or newer. Laravel 12 is supported by 8.x, and Laravel 10 and 11 by 7.x.
+
+### Removed
+
+- Support for Laravel 12 and PHP 8.2.
 
 ## [8.0.0] - 2026-12-14
 

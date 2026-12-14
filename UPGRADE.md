@@ -1,18 +1,20 @@
 # Upgrade guide
 
-## From 8.x to 13.0
+## Upgrading to 13.0
 
-13.0 has the same code and API as 8.0. Only the requirements change: it supports Laravel 13 only and needs PHP 8.3 or newer. From now on the package's major version follows Laravel's: 13.x for Laravel 13, 14.x for Laravel 14.
-
-On Laravel 13:
+13.0 is the release for Laravel 13. It needs PHP 8.3 or newer. From now on the package's major version follows Laravel's: 13.x for Laravel 13, 14.x for Laravel 14. On Laravel 12, use 8.x (the `8.x` branch). On Laravel 10 or 11, stay on 7.x.
 
 ```bash
 composer require shanmuga/laravel-entrust:^13.0
 ```
 
-On Laravel 12, stay on 8.x (the `8.x` branch).
+### From 7.x
 
-Coming from 7.x, follow the 7.x to 8.0 steps below as well.
+13.0 includes all the changes made in 8.0: Laravel Gate integration, typed methods, a new seeder and per-key caching. Follow every step in [From 7.x to 8.0](#from-7x-to-80) below. Most applications need only steps 1 to 3: update the requirement, add the new config settings, and check how they call `$user->can()`.
+
+### From 8.x
+
+The code and API did not change between 8.0 and 13.0. Only the Laravel and PHP requirements did, so updating the requirement is enough.
 
 ## From 7.x to 8.0
 
