@@ -6,64 +6,68 @@
  *
  * @license     MIT
  * @package     Shanmuga\LaravelEntrust
- * @category    Facades
+ * @category    Traits
  * @author      Shanmugarajan
  */
 
 namespace Shanmuga\LaravelEntrust\Traits;
 
-use Illuminate\Cache\TaggableStore;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use Shanmuga\LaravelEntrust\Helpers\Helper;
 
 trait LaravelEntrustRoleTrait
 {
+    /**
+     * Get the role's permissions, cached when the cache store supports tags.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
     public function cachedPermissions()
     {
-        $rolePrimaryKey = $this->primaryKey;
-        $cacheKey = 'entrust_permissions_for_role_' . $this->$rolePrimaryKey;
-        if (Cache::getStore() instanceof TaggableStore) {
-            return Cache::tags(Config::get('entrust.tables.permission_role'))->remember($cacheKey, Config::get('cache.ttl', 60), function () {
+        return Helper::remember(
+            Config::get('entrust.tables.permission_role'),
+            'entrust_permissions_for_role_'.$this->getKey(),
+            function () {
                 return $this->permissions()->get();
-            });
-        }
-        else {
-            return $this->permissions()->get();
-        }
+            }
+        );
     }
 
     /**
-     * Flush the role's cache.
+     * Flush the cached permissions of every role, and the cached roles of every user.
      *
-     * @return void
+     * @return $this
      */
     protected function flushCache()
     {
-        if (Cache::getStore() instanceof TaggableStore) {
-            Cache::tags(Config::get('entrust.tables.permission_role'))->flush();
-        }
+        Helper::flushCache(
+            Config::get('entrust.tables.permission_role'),
+            Config::get('entrust.tables.role_user')
+        );
+
         return $this;
     }
 
     /**
-     * Boot the role model
-     * Attach event listener to remove the many-to-many records when trying to delete
-     * Will NOT delete any records if the role model uses soft deletes.
+     * Boot the role trait.
+     * Attach event listener to remove the many-to-many records when trying to delete.
+     * Will NOT delete any records on a soft delete, only on a force delete.
      *
-     * @return void|bool
+     * @return void
      */
-    public static function boot()
+    public static function bootLaravelEntrustRoleTrait()
     {
-        parent::boot();
-
         static::deleting(function ($role) {
-            if (method_exists($role, 'bootSoftDeletes') && !$role->forceDeleting) {
+            if (method_exists($role, 'bootSoftDeletes') && ! $role->forceDeleting) {
                 return;
             }
-            
+
             $role->users()->sync([]);
             $role->permissions()->sync([]);
-            return true;
+            $role->flushCache();
         });
     }
 
@@ -100,21 +104,23 @@ trait LaravelEntrustRoleTrait
     /**
      * Checks if the role has a permission by its name.
      *
-     * @param string|array $name Permission name or array of permission names.
-     * @param bool $requireAll All permissions in the array are required.
+     * Accepts an array, a pipe separated string, and wildcards such as "*-users".
      *
+     * @param  string|array  $name  Permission name or array of permission names.
+     * @param  bool  $requireAll  All permissions in the array are required.
      * @return bool
      */
     public function hasPermission($name, $requireAll = false)
     {
+        $name = Helper::standardize($name);
+
         if (is_array($name)) {
             foreach ($name as $permissionName) {
                 $hasPermission = $this->hasPermission($permissionName);
 
-                if ($hasPermission && !$requireAll) {
+                if ($hasPermission && ! $requireAll) {
                     return true;
-                }
-                elseif (!$hasPermission && $requireAll) {
+                } elseif (! $hasPermission && $requireAll) {
                     return false;
                 }
             }
@@ -124,11 +130,14 @@ trait LaravelEntrustRoleTrait
             // Return the value of $requireAll;
             return $requireAll;
         }
-        else {
-            foreach ($this->cachedPermissions() as $permission) {
-                if ($permission->name == $name) {
-                    return true;
-                }
+
+        if ($name === null || $name === '') {
+            return false;
+        }
+
+        foreach ($this->cachedPermissions() as $permission) {
+            if (Str::is($name, $permission->name)) {
+                return true;
             }
         }
 
@@ -139,37 +148,30 @@ trait LaravelEntrustRoleTrait
      * Save the inputted permissions.
      *
      * @param  mixed  $permissions
-     * @return array
+     * @return $this
      */
     public function syncPermissions($permissions)
     {
-        if (!empty($permissions)) {
+        if (! empty($permissions)) {
             $this->permissions()->sync($permissions);
-        }
-        else {
+        } else {
             $this->permissions()->detach();
         }
 
         $this->flushCache();
+
         return $this;
     }
 
     /**
      * Attach permission to current role.
      *
-     * @param  object|array  $permission
-     * @return void
+     * @param  \Illuminate\Database\Eloquent\Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @return $this
      */
     public function attachPermission($permission)
     {
-        if(is_string($permission)) {
-            $permission = intval($permission);
-        }
-        else {
-            $permission = $permission->getKey();
-        }
-
-        $this->permissions()->attach($permission);
+        $this->permissions()->attach($this->getPermissionId($permission));
         $this->flushCache();
 
         return $this;
@@ -178,14 +180,12 @@ trait LaravelEntrustRoleTrait
     /**
      * Detach permission from current role.
      *
-     * @param  object|array  $permission
-     * @return void
+     * @param  \Illuminate\Database\Eloquent\Model|array|int|string  $permission  A model, an array with an 'id' key, or an id.
+     * @return $this
      */
     public function detachPermission($permission)
     {
-        $permission = $permission->getKey();
-
-        $this->permissions()->detach($permission);
+        $this->permissions()->detach($this->getPermissionId($permission));
         $this->flushCache();
 
         return $this;
@@ -195,7 +195,7 @@ trait LaravelEntrustRoleTrait
      * Attach multiple permissions to current role.
      *
      * @param  mixed  $permissions
-     * @return void
+     * @return $this
      */
     public function attachPermissions($permissions)
     {
@@ -210,11 +210,11 @@ trait LaravelEntrustRoleTrait
      * Detach multiple permissions from current role
      *
      * @param  mixed  $permissions
-     * @return void
+     * @return $this
      */
     public function detachPermissions($permissions = null)
     {
-        if (!$permissions) {
+        if (! $permissions) {
             $permissions = $this->permissions()->get();
         }
 
@@ -223,5 +223,32 @@ trait LaravelEntrustRoleTrait
         }
 
         return $this;
+    }
+
+    /**
+     * Resolve the id of a permission given as a model, an array with an 'id' key, or an id.
+     *
+     * @param  mixed  $permission
+     * @return int|string
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function getPermissionId($permission)
+    {
+        if ($permission instanceof Model) {
+            return $permission->getKey();
+        }
+
+        if (is_array($permission) && isset($permission['id'])) {
+            return $permission['id'];
+        }
+
+        if (is_int($permission) || (is_string($permission) && ctype_digit($permission))) {
+            return (int) $permission;
+        }
+
+        throw new InvalidArgumentException(
+            'A permission must be a model, an array with an "id" key, or an id.'
+        );
     }
 }

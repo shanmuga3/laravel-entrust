@@ -13,7 +13,6 @@
 namespace Shanmuga\LaravelEntrust;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Blade;
 
 class LaravelEntrustServiceProvider extends ServiceProvider
 {
@@ -51,9 +50,9 @@ class LaravelEntrustServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
 
-        if (class_exists('\Blade')) {
-            $this->registerBladeDirectives();
-        }
+        $this->callAfterResolving('blade.compiler', function ($blade) {
+            $this->registerBladeDirectives($blade);
+        });
 
         $this->registerMiddlewares();
 
@@ -92,50 +91,53 @@ class LaravelEntrustServiceProvider extends ServiceProvider
     /**
      * Register the blade directives
      *
+     * @param  \Illuminate\View\Compilers\BladeCompiler  $blade
      * @return void
      */
-    protected function registerBladeDirectives()
+    protected function registerBladeDirectives($blade)
     {
+        $facade = '\\'.Facades\LaravelEntrustFacade::class;
+
         // Call to LaravelEntrust::hasRole
-        Blade::directive('role', function($expression) {
-            return "<?php if (\\LaravelEntrust::hasRole({$expression})) : ?>";
+        $blade->directive('role', function ($expression) use ($facade) {
+            return "<?php if ({$facade}::hasRole({$expression})) : ?>";
         });
 
-        Blade::directive('elseifrole', function($expression) {
-            return "<?php elseif (\\LaravelEntrust::hasRole({$expression})) : ?>";
+        $blade->directive('elseifrole', function ($expression) use ($facade) {
+            return "<?php elseif ({$facade}::hasRole({$expression})) : ?>";
         });
 
-        Blade::directive('elserole', function() {
+        $blade->directive('elserole', function() {
             return "<?php else: ?>";
         });
 
-        Blade::directive('endrole', function($expression) {
+        $blade->directive('endrole', function($expression) {
             return "<?php endif; // LaravelEntrust::hasRole ?>";
         });
 
         // Call to LaravelEntrust::can
-        Blade::directive('permission', function($expression) {
-            return "<?php if (\\LaravelEntrust::can({$expression})) : ?>";
+        $blade->directive('permission', function ($expression) use ($facade) {
+            return "<?php if ({$facade}::can({$expression})) : ?>";
         });
 
-        Blade::directive('elseifpermission', function($expression) {
-            return "<?php elseif (\\LaravelEntrust::can({$expression})) : ?>";
+        $blade->directive('elseifpermission', function ($expression) use ($facade) {
+            return "<?php elseif ({$facade}::can({$expression})) : ?>";
         });
 
-        Blade::directive('elsepermission', function() {
+        $blade->directive('elsepermission', function() {
             return "<?php else: ?>";
         });
 
-        Blade::directive('endpermission', function($expression) {
+        $blade->directive('endpermission', function($expression) {
             return "<?php endif; // LaravelEntrust::can ?>";
         });
 
         // Call to LaravelEntrust::ability
-        Blade::directive('ability', function($expression) {
-            return "<?php if (\\LaravelEntrust::ability({$expression})) : ?>";
+        $blade->directive('ability', function ($expression) use ($facade) {
+            return "<?php if ({$facade}::ability({$expression})) : ?>";
         });
 
-        Blade::directive('endability', function($expression) {
+        $blade->directive('endability', function($expression) {
             return "<?php endif; // LaravelEntrust::ability ?>";
         });
     }

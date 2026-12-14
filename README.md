@@ -28,6 +28,7 @@ Users get roles, roles get permissions, and you check either one from models, a 
     - [Assigning roles and permissions](#assigning-roles-and-permissions)
     - [Checking roles and permissions](#checking-roles-and-permissions)
     - [User ability](#user-ability)
+    - [Ownership](#ownership)
     - [Querying](#querying)
     - [Facade](#facade)
     - [Blade directives](#blade-directives)
@@ -114,6 +115,12 @@ return [
     // Guard used by the middleware when none is passed. Can be a string or an array of guards.
     'defaults' => [
         'guard' => 'web',          // or ['web', 'api']
+    ],
+
+    // Cache a user's roles and a role's permissions (only on stores with tags, e.g. Redis)
+    'cache' => [
+        'enabled'         => env('ENTRUST_ENABLE_CACHE', true),
+        'expiration_time' => 60,   // seconds
     ],
 
     // Table names
@@ -256,12 +263,12 @@ $editUser = Permission::create([
 ]);
 
 // Role → permissions
-$admin->attachPermission($editUser);              // a Permission model, or its id as a string
+$admin->attachPermission($editUser);              // a Permission model, an id, or an array with an 'id' key
 $admin->attachPermissions([$editUser, $other]);
-$admin->detachPermission($editUser);              // a Permission model
+$admin->detachPermission($editUser);              // same values as attachPermission()
 $admin->detachPermissions();                      // no argument: detach all
 $admin->syncPermissions([1, 2, 3]);               // ids; an empty array detaches all
-$admin->hasPermission('edit-user');               // exact name match
+$admin->hasPermission('edit-user');               // also accepts arrays, 'a|b' and wildcards like '*-users'
 
 // User → roles
 $user = User::where('email', 'jane@example.com')->first();
@@ -298,10 +305,16 @@ $user->hasPermission(['edit-user', 'create-post']);         // true
 $user->hasPermission(['edit-user', 'create-post'], true);   // false
 ```
 
-`hasPermission()` also accepts a pipe-separated string and wildcards (matched with `Str::is()`):
+Both also accept a pipe-separated string, the same as passing an array:
 
 ```php
-$user->hasPermission('edit-user|create-post');   // same as passing an array
+$user->hasRole('owner|admin');                   // true
+$user->hasPermission('edit-user|create-post');   // true
+```
+
+`hasPermission()` supports wildcards (matched with `Str::is()`):
+
+```php
 $user->hasPermission('*-users');                 // any permission ending in "-users"
 ```
 
@@ -354,6 +367,25 @@ $user->ability('admin,owner', 'create-post,edit-user', [
 
 An invalid option value throws an `InvalidArgumentException`.
 
+### Ownership
+
+`owns()` checks that a model belongs to the user by comparing its foreign key with the user's key. The foreign key defaults to the user model's snake case name plus `_id` (`user_id` for `User`):
+
+```php
+$user->owns($post);                  // $post->user_id == $user->id
+$user->owns($post, 'author_id');     // $post->author_id == $user->id
+```
+
+`hasRoleAndOwns()` and `canAndOwns()` combine ownership with a role or permission check:
+
+```php
+$user->hasRoleAndOwns('editor', $post);
+$user->canAndOwns('edit-post', $post, [
+    'requireAll'     => false,        // for arrays of roles or permissions
+    'foreignKeyName' => 'author_id',
+]);
+```
+
 ### Querying
 
 The `withRole` scope returns users who have a given role:
@@ -373,10 +405,13 @@ LaravelEntrust::hasRole('admin');
 LaravelEntrust::hasRole(['admin', 'owner'], true);
 LaravelEntrust::can('create-post');
 LaravelEntrust::ability('admin,owner', 'create-post', ['validate_all' => true]);
+LaravelEntrust::owns($post);
+LaravelEntrust::hasRoleAndOwns('editor', $post);
+LaravelEntrust::canAndOwns('edit-post', $post);
 LaravelEntrust::user();   // the authenticated user, or null
 ```
 
-These are equivalent to calling `hasRole()`, `hasPermission()` and `ability()` on `Auth::user()`.
+These are equivalent to calling the same methods on `Auth::user()` (`can()` calls `hasPermission()`).
 
 ### Blade directives
 
@@ -463,19 +498,15 @@ If you set `register` to `false`, register the middleware yourself in `bootstrap
 
 ## Caching
 
-If your cache store supports tags (for example Redis or Memcached), a user's roles and a role's permissions are cached for `config('cache.ttl', 60)` seconds under the `role_user` and `permission_role` tags. With other stores (file, database, array) every check queries the database.
+If your cache store supports tags (for example Redis or Memcached), a user's roles and a role's permissions are cached for `entrust.cache.expiration_time` seconds (60 by default) under the `role_user` and `permission_role` tags. With other stores (file, database) every check queries the database. Set `ENTRUST_ENABLE_CACHE=false` to turn caching off.
 
 The cache is flushed automatically when:
 
+- a user's roles change through `attachRole(s)` or `detachRole(s)`;
 - a role's permissions change through `attachPermission(s)`, `detachPermission(s)` or `syncPermissions()`;
-- a user model is saved, deleted or restored.
+- a user, role or permission is deleted, or a user is saved or restored.
 
-`attachRole()` / `detachRole()` do **not** flush the cache. On a tagged store, call `$user->syncRoles()` afterwards to clear the cached roles:
-
-```php
-$user->attachRole($admin);
-$user->syncRoles();   // flushes the cached roles
-```
+If you change the pivot tables another way (for example `$user->roles()->attach()` or a query), call `$user->syncRoles()` to flush the cached roles. Despite its name, it doesn't change the user's roles.
 
 ## Deleting and soft deleting
 
@@ -487,12 +518,7 @@ The traits also clean up pivot rows themselves, for databases without cascading 
 - Deleting a **user** detaches its roles.
 - Deleting a **permission** detaches its roles.
 
-If the role or user model uses `SoftDeletes`, pivot rows are kept on a soft delete and removed only on `forceDelete()`. If the permission model uses `SoftDeletes`, its pivot rows are never removed by the trait, so detach them yourself before force deleting:
-
-```php
-$permission->roles()->sync([]);
-$permission->forceDelete();
-```
+If a model uses `SoftDeletes`, its pivot rows are kept on a soft delete and removed only on `forceDelete()`.
 
 ## Troubleshooting
 
@@ -518,6 +544,22 @@ Laravel Entrust is free software distributed under the terms of the MIT license.
 
 ## Contribution guidelines
 
-The package follows PSR-1 and PSR-4 coding standards and semantic versioning.
+The package follows PSR-1 and PSR-4 coding standards and semantic versioning. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+Before opening a pull request, run the tests, static analysis and code style checks:
+
+```bash
+composer test
+```
+
+```bash
+composer analyse
+```
+
+```bash
+composer format
+```
+
+The tests use an in-memory SQLite database, so PHP needs the `pdo_sqlite` extension.
 
 Please report any issue you find on the issues page. Pull requests are always welcome.

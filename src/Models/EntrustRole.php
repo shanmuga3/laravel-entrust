@@ -29,6 +29,13 @@ class EntrustRole extends Model
     protected $table;
 
     /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = ['name', 'display_name', 'description'];
+
+    /**
      * Creates a new instance of the model.
      *
      * @param  array  $attributes

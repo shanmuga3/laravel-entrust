@@ -1,0 +1,103 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:ability\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:canAndOwns\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:hasPermission\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:hasRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:hasRoleAndOwns\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Auth\\Authenticatable\:\:owns\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/LaravelEntrust.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Foundation\\Auth\\User\:\:ability\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Middleware/LaravelEntrustAbility.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Foundation\\Auth\\User\:\:hasPermission\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Middleware/LaravelEntrustMiddleware.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Foundation\\Auth\\User\:\:hasRole\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Middleware/LaravelEntrustMiddleware.php
+
+		-
+			message: '#^Cannot access property \$forceDeleting on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Models/EntrustPermission.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/EntrustRole.php
+
+		-
+			message: '#^Cannot access property \$forceDeleting on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Models/EntrustRole.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Traits/LaravelEntrustUserTrait.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Models/User.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$permissions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Models/User.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:cachedPermissions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Models/User.php
+
+		-
+			message: '#^Cannot access property \$forceDeleting on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Models/User.php

@@ -6,31 +6,34 @@
  *
  * @license     MIT
  * @package     Shanmuga\LaravelEntrust
- * @category    Facades
+ * @category    Traits
  * @author      Shanmugarajan
  */
 
 namespace Shanmuga\LaravelEntrust\Traits;
 
 use Illuminate\Support\Facades\Config;
+use Shanmuga\LaravelEntrust\Helpers\Helper;
 
 trait LaravelEntrustPermissionTrait
 {
     /**
-     * Boot the permission model
-     * Attach event listener to remove the many-to-many records when trying to delete
-     * Will NOT delete any records if the permission model uses soft deletes.
+     * Boot the permission trait.
+     * Attach event listener to remove the many-to-many records when trying to delete.
+     * Will NOT delete any records on a soft delete, only on a force delete.
      *
-     * @return void|bool
+     * @return void
      */
-    public static function boot()
+    public static function bootLaravelEntrustPermissionTrait()
     {
-        parent::boot();
-
         static::deleting(function ($permission) {
-            if (!method_exists(Config::get('entrust.models.permission'), 'bootSoftDeletes')) {
-                $permission->roles()->sync([]);
+            if (method_exists($permission, 'bootSoftDeletes') && ! $permission->forceDeleting) {
+                return;
             }
+
+            $permission->roles()->sync([]);
+
+            Helper::flushCache(Config::get('entrust.tables.permission_role'));
         });
     }
 

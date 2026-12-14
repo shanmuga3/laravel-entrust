@@ -105,6 +105,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Laravel Entrust Cache
+    |--------------------------------------------------------------------------
+    |
+    | A user's roles and a role's permissions are cached when the cache store
+    | supports tags (for example Redis or Memcached). Other stores always
+    | query the database. The expiration time is in seconds.
+    |
+    */
+    'cache' => [
+        'enabled' => env('ENTRUST_ENABLE_CACHE', true),
+        'expiration_time' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Laravel Entrust Middleware
     |--------------------------------------------------------------------------
     |

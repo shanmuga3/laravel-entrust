@@ -66,7 +66,7 @@ class MakeSeederCommand extends Command
         $permission = Config::get('entrust.models.permission', 'App\Permission');
         $user = Config::get('entrust.user_model', ['App\User']);
 
-        $output = $this->laravel->view->make('laravel-entrust::seeder')
+        $output = $this->laravel['view']->make('laravel-entrust::seeder')
             ->with(compact([
                 'role',
                 'permission',

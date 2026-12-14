@@ -82,7 +82,7 @@ class MakeMigrationCommand extends Command
         $migrationPath = $this->getMigrationPath();
         $migrationSuffix = $this->getMigrationSuffix();
         $entrustClassName = Str::camel($migrationSuffix);
-        $output = $this->laravel->view
+        $output = $this->laravel['view']
             ->make('laravel-entrust::migration')
             ->with(['entrust' => Config::get('entrust'),'class' => ucfirst($entrustClassName)])
             ->render();

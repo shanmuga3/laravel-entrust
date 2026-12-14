@@ -25,10 +25,10 @@ class LaravelEntrustMiddleware
     /**
      * Check if the request has authorization to continue.
      *
-     * @param  string $type
-     * @param  string $rolesPermissions
-     * @param  string $options|null
-     * @return boolean
+     * @param  string  $type
+     * @param  string|array  $rolesPermissions
+     * @param  array  $options  [0] guard name
+     * @return bool
      */
     protected function authorization($type, $rolesPermissions, $options = null)
     {
@@ -69,7 +69,7 @@ class LaravelEntrustMiddleware
     /**
      * The request is unauthorized, so it handles the aborting/redirecting.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse|never
      */
     protected function unauthorized()
     {

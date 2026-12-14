@@ -10,3 +10,6 @@ storage/*.key
 .env
 Homestead.yaml
 Homestead.json
+composer.lock
+.phpunit.cache/
+.phpunit.result.cache

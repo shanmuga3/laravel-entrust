@@ -29,6 +29,13 @@ class EntrustPermission extends Model implements LaravelEntrustPermissionInterfa
     protected $table;
 
     /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = ['name', 'display_name', 'description'];
+
+    /**
      * Creates a new instance of the model.
      *
      * @param  array  $attributes

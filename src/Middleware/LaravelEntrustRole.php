@@ -18,9 +18,9 @@ class LaravelEntrustRole extends LaravelEntrustMiddleware
      * Handle incoming request.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @param  Closure $next
-     * @param  string  $roles
-     * @param  mixed  $options
+     * @param  \Closure  $next
+     * @param  string|array  $roles
+     * @param  string  ...$options
      * @return mixed
      */
     public function handle($request, \Closure $next, $roles, ...$options)

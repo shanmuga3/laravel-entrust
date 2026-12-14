@@ -132,10 +132,10 @@ class LaravelEntrust
     /**
      * Get the currently authenticated user or null.
      *
-     * @return \Illuminate\Auth\UserInterface|null
+     * @return \Illuminate\Contracts\Auth\Authenticatable|null
      */
     public function user()
     {
-        return $this->app->auth->user();
+        return $this->app['auth']->user();
     }
 }
